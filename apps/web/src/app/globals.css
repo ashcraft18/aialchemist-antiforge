@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/* AntiForge: warm slate neutrals with a copper accent (the "forge"), semantic colours for conversation state. */
+:root {
+  --bg: #f6f5f2;
+  --surface: #ffffff;
+  --ink: #1c1b19;
+  --muted: #6b665e;
+  --line: #e3dfd7;
+  --accent: #a4471f;
+  --accent-ink: #ffffff;
+  --accent-soft: #f6e6dc;
+  --bot: #0f766e;
+  --bot-soft: #dcefeb;
+  --human: #a16207;
+  --human-soft: #f7ecd2;
+  --off: #6b7280;
+  --off-soft: #ececec;
+  --danger: #b42318;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #151412;
+    --surface: #1d1c19;
+    --ink: #ecebe7;
+    --muted: #a39d93;
+    --line: #34312c;
+    --accent: #e0814f;
+    --accent-ink: #1b0d05;
+    --accent-soft: #3a2519;
+    --bot: #4fbfb1;
+    --bot-soft: #173431;
+    --human: #e0b04f;
+    --human-soft: #3a3018;
+    --off: #9ca3af;
+    --off-soft: #2a2a2a;
+    --danger: #f97066;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-soft: var(--accent-soft);
+  --color-bot: var(--bot);
+  --color-bot-soft: var(--bot-soft);
+  --color-human: var(--human);
+  --color-human-soft: var(--human-soft);
+  --color-off: var(--off);
+  --color-off-soft: var(--off-soft);
+  --color-danger: var(--danger);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Tailwind v4: reusable component classes are declared with @utility so they compose with variants. */
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent;
+}
+@utility btn-primary {
+  @apply btn bg-accent text-accent-ink hover:opacity-90;
+}
+@utility btn-ghost {
+  @apply btn border border-line bg-surface text-ink hover:border-accent;
+}
+@utility input {
+  @apply w-full rounded-md border border-line bg-surface px-3 py-2 text-sm text-ink placeholder:text-muted focus:border-accent focus:outline-none;
+}
+@utility label {
+  @apply mb-1 block text-xs font-medium uppercase tracking-wide text-muted;
+}
+@utility card {
+  @apply rounded-lg border border-line bg-surface;
+}
