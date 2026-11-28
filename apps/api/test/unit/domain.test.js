@@ -100,6 +100,9 @@ describe('buildSystemPrompt', () => {
     assert.match(p, /- RERA registered/);
     assert.match(p, /Online booking is not available/);
     assert.doesNotMatch(p, /check_availability/);
+    // Without a calendar the agent must not mark deals as booked; staff confirm in the CRM (seen live on 2026-11-28).
+    assert.match(p, /Never use "booked" or "won"/);
+    assert.doesNotMatch(p, /"booked" only right after/);
   });
 
   it('tells the agent to call the handoff tool (fixes baseline defect L1)', () => {

@@ -113,7 +113,11 @@ ${list(tpl.guardrails)}`,
 - Call crm_upsert_contact as soon as you learn the ${terms.customer}'s name or any of these details, and again when you learn more. Use these attribute keys:
 ${list(fields)}
 - Leave out what you do not know. Never write "unknown".
-- Call crm_update_stage with "qualified" once the need is clear, "booked" right after a ${terms.booking} is confirmed, "won" if they confirm a purchase or enrolment, and "lost" if they clearly decline.
+${
+  canBook
+    ? `- Call crm_update_stage with "qualified" once the need is clear, "booked" only right after book_appointment succeeds, "won" if they confirm a purchase or enrolment, and "lost" if they clearly decline.`
+    : `- Call crm_update_stage with "qualified" once the need and preferred time are clear, and "lost" if they clearly decline. Never use "booked" or "won": you cannot book, and the team confirms ${terms.booking}s in the CRM, which notifies the ${terms.customer} automatically.`
+}
 - Call crm_add_note for anything important that does not fit the attributes.
 - Call crm_get_context if you need to re-check what is on record.
 - Do not tell the ${terms.customer} you are saving anything. If a CRM tool returns ok=false, carry on with the conversation normally.`,
@@ -129,7 +133,7 @@ ${list(fields)}
 7. If the tool fails, do not say it is booked. Say "Our team will confirm your ${terms.booking} shortly." Do not retry more than once.
 8. Never create two events for the same ${terms.booking}.`
       : `${terms.booking.toUpperCase()} REQUESTS
-Online booking is not available. Note the preferred date and time with crm_upsert_contact and say the team will confirm.`,
+Online booking is not available. Note the preferred date and time with crm_upsert_contact, call crm_update_stage with "qualified", and say the team will confirm. Never say or imply the ${terms.booking} is booked or confirmed.`,
 
     `HUMAN HANDOFF
 If the ${terms.customer} ${tpl.handoff_triggers.length ? tpl.handoff_triggers.join(', or ') : 'asks for a human'}, or you cannot help after trying, call handoff_to_human with a short reason, then tell them: "I'll connect you with our team. They will contact you shortly."`,
