@@ -227,7 +227,11 @@ Templates shipped: `real_estate` (the Aurelia baseline), `clinic`, `salon`, `coa
 
 ## 10. Known limitations
 
-- Salesforce adapter is verified against documented API shapes with mocked HTTP only; it has not been run against a live org.
-- Twenty field shapes vary between versions; the adapter follows the current REST API and is verified as described in `DEVELOPMENT_CHECKLIST.md`.
-- The agent and Gemini run inside n8n; end-to-end LLM behaviour needs a Gemini key and cannot be covered by unit tests.
-- WhatsApp outside the 24-hour window requires approved templates (not implemented).
+- **Salesforce** is verified against documented API shapes with mocked HTTP only; it has not run against a live org (no org available; see README for a free Developer Edition path). It does not receive webhooks yet.
+- **Twenty** is verified live (`npm run crm:live-check` and the webhook loop) against `twentycrm/twenty:latest` on 2026-11-28. Field shapes change between Twenty versions; re-run the live check after upgrading.
+- **Twenty webhook tokens:** Twenty's worker logs the full target URL, which contains the per-tenant token. Anyone with access to Twenty's logs can read it. Verifying Twenty's signed-payload header instead of a path token is the planned fix.
+- **Agent quality** (Gemini) cannot be covered by unit tests. Without a Gemini key the pipeline was verified up to the agent; the agent's failure path (fallback reply + handoff) was verified end to end.
+- **WhatsApp** live sending was not exercised (no Meta credentials available here); the web chat channel goes through the same pipeline.
+- **Amplify + Next.js 16:** the build spec follows the proposal, but Amplify's support for Next.js 16 server features was not verified. If Amplify rejects the build, run the web app on the EC2 host (`npm run build && npm start` behind Caddy) until support is confirmed.
+- **Phone numbers** are split assuming 10-digit national numbers after the default calling code (India, North America and many others).
+- WhatsApp outside the 24-hour window requires approved message templates (not implemented).

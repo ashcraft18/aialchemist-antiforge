@@ -1,100 +1,109 @@
 # Development Checklist
 
-`[x]` = implemented **and** verified. `[ ]` = pending or not yet verified. **BLOCKED** items name the missing dependency.
+`[x]` = implemented **and** verified (the evidence is noted). `[ ]` = pending or not yet verified. **BLOCKED** items name the missing dependency.
+Last updated: 2026-11-28, branch `feature/scalable-domain-agnostic-crm-chatbot`.
 
 ## 1. Proposal review
-- [x] Read the approved proposal end to end — *Outcome:* summary table in `ARCHITECTURE.md` §1
-- [x] Extract components, flows, AWS services, security model, roadmap — *Outcome:* `ARCHITECTURE.md` §1–3, §8–9
-- [x] Record deviations explicitly — *Outcome:* `ARCHITECTURE.md` §7
+- [x] Read the approved proposal end to end. *Evidence:* summary in `ARCHITECTURE.md` §1
+- [x] Extract components, flows, AWS services, security model and roadmap. *Evidence:* `ARCHITECTURE.md` §1–3, §8–9
+- [x] Record every deviation explicitly. *Evidence:* `ARCHITECTURE.md` §7 (D1–D10)
 
 ## 2. Existing codebase analysis
-- [x] Inventory every file and node of `antiforge/` (read-only) — *Outcome:* `CODEBASE_ANALYSIS.md` §1–3
-- [x] Trace execution order, state, prompts, config, error handling, security — *Outcome:* `CODEBASE_ANALYSIS.md` §2–3
-- [x] List defects and limitations — *Outcome:* L1–L13 in `CODEBASE_ANALYSIS.md` §4
-- [x] REUSE / REFACTOR / NEW / REMOVE mapping — *Outcome:* `CODEBASE_ANALYSIS.md` §5
+- [x] Inventory every file and node of `antiforge/` without modifying it. *Evidence:* `CODEBASE_ANALYSIS.md` §1–3; the original folder is untouched and the baseline copy is byte-identical (`cmp`)
+- [x] Trace execution order, state, prompts, config, error handling and security. *Evidence:* `CODEBASE_ANALYSIS.md` §2–3
+- [x] List defects and limitations. *Evidence:* L1–L13, including the handoff defect L1
+- [x] REUSE / REFACTOR / NEW / REMOVE mapping. *Evidence:* `CODEBASE_ANALYSIS.md` §5
 
 ## 3. Architecture gap analysis
-- [x] Target architecture, component responsibilities, flows — *Outcome:* `ARCHITECTURE.md`
-- [x] CRM adapter strategy and build-vs-integrate decision — *Outcome:* `ARCHITECTURE.md` §5
-- [x] Salesforce without Trailhead: alternatives identified — *Outcome:* contract tests + free Developer Edition org option (`ARCHITECTURE.md` §5.4, `IMPLEMENTATION_PLAN.md`)
-- [x] Implementation sequence and testing strategy — *Outcome:* `IMPLEMENTATION_PLAN.md`
+- [x] Target architecture, component responsibilities and flows. *Evidence:* `ARCHITECTURE.md`
+- [x] CRM adapter strategy and build-vs-integrate decision. *Evidence:* `ARCHITECTURE.md` §5
+- [x] Salesforce without Trailhead: alternatives identified. *Evidence:* contract tests + free Developer Edition path (README "Salesforce")
+- [x] Implementation sequence and testing strategy. *Evidence:* `IMPLEMENTATION_PLAN.md`
 
 ## 4. Repository setup
-- [x] Clone repo, fetch, checkout `develop`, pull — *Outcome:* `develop` at `origin/develop`
-- [x] Create `feature/scalable-domain-agnostic-crm-chatbot` from `develop` — *Outcome:* `git branch --show-current` shows the feature branch
-- [ ] Extend `.gitignore` for Node/Next.js without removing existing rules
-- [ ] Commit the baseline workflow copy to `n8n/workflows/v1-baseline.json`
-- [ ] Monorepo layout (`apps/api`, `apps/web`, `db`, `templates`, `n8n`, `infra`, `scripts`)
+- [x] Clone, fetch, checkout `develop`, pull. *Evidence:* `develop` matched `origin/develop` (initial commit only)
+- [x] Create `feature/scalable-domain-agnostic-crm-chatbot` from `develop`; all commits on it. *Evidence:* `git log`
+- [x] Extend `.gitignore` for Node/Next.js without removing existing rules; add `.gitattributes`. *Evidence:* `infra/.env` confirmed ignored
+- [x] Baseline workflow committed as `n8n/workflows/v1-baseline.json`
+- [x] Monorepo layout (`apps/api`, `apps/web`, `db`, `templates`, `n8n`, `infra`, `scripts`)
 
 ## 5. Core framework (API)
-- [ ] Config parsing with validation; fails fast on missing secrets — *Acceptance:* unit test
-- [ ] Structured logging with secret redaction — *Acceptance:* unit test shows redacted fields
-- [ ] Postgres pool + migration runner — *Acceptance:* migrations apply to empty Postgres 16
-- [ ] Error model + validation helper (zod) — *Acceptance:* invalid bodies return 400 with field errors
-- [ ] Health endpoint — *Acceptance:* `GET /health` returns db status
+- [x] Config validation that lists every problem at once. *Evidence:* unit test `config`
+- [x] Structured logging with secret redaction, webhook tokens masked. *Evidence:* unit test `logger`; a bug where the token could reach logs was found in the e2e run and fixed (commit `b6e584c`)
+- [x] Postgres pool + migration runner with advisory lock. *Evidence:* migrations apply on Postgres 16 and 17
+- [x] Error model + zod validation with field-level details. *Evidence:* integration test "returns field-level validation errors"
+- [x] Health endpoint. *Evidence:* integration test + container healthcheck
 
 ## 6. AI agent and conversational workflow
-- [ ] Channel normaliser (WhatsApp text/button/list/media/status, web) — *Acceptance:* unit tests
-- [ ] Inbound pipeline: tenant resolve, conversation upsert, dedupe, STOP, resume, human gate — *Acceptance:* integration tests
-- [ ] Prompt builder: base rules + template + tenant knowledge + CRM context — *Acceptance:* unit tests per template
-- [ ] Agent tool endpoints: `crm_get_context`, `crm_upsert_contact`, `crm_update_stage`, `crm_add_note`, `handoff_to_human` — *Acceptance:* integration tests
-- [ ] Outbound logging + reply target resolution — *Acceptance:* integration test
-- [ ] Insights endpoint (intent, lead score, sentiment) — *Acceptance:* integration test
-- [ ] n8n `antiforge-inbound` workflow (WhatsApp + web triggers, agent, Postgres memory, tools, calendar, fallback) — *Acceptance:* imports into n8n
-- [ ] n8n `antiforge-agent-send` workflow — *Acceptance:* imports into n8n
-- [ ] Live agent conversation with Gemini — **BLOCKED:** needs Gemini API key
+- [x] Channel normaliser (WhatsApp text/button/list/media/status, raw Meta envelope, web). *Evidence:* 8 unit tests
+- [x] Inbound pipeline: tenant routing, conversation upsert, dedupe, STOP/START, `resume`, human gate. *Evidence:* integration tests
+- [x] Prompt builder: base rules + template + tenant knowledge + CRM context + booking on/off. *Evidence:* 6 unit tests
+- [x] Agent tools `crm_get_context`, `crm_upsert_contact`, `crm_update_stage`, `crm_add_note`, `handoff_to_human`. *Evidence:* integration tests (built-in CRM) and live run against Twenty
+- [x] Outbound logging, reply clean-up, reply target. *Evidence:* integration test
+- [x] Insights endpoint (intent, lead score, sentiment). *Evidence:* integration test
+- [x] n8n `AntiForge - Inbound` and web-only variant (agent, Postgres memory, 7 tools, fallback, insights). *Evidence:* imported and published in n8n 2.49.8; web message ran through every node; memory table created; agent error path → handoff → fallback verified
+- [x] n8n `AntiForge - Agent send`. *Evidence:* imported and published; API → n8n webhook verified with header auth
+- [x] Setup script for credentials + workflows. *Evidence:* ran against the Compose stack; leftover-secret bugs found and fixed
+- [ ] Live agent conversation with Gemini. **BLOCKED:** no Gemini API key in this environment. Procedure: README "Gemini"
+- [ ] WhatsApp live send/receive. **BLOCKED:** no Meta app credentials. Procedure: README "WhatsApp"
+- [ ] Google Calendar availability/booking tools live. **BLOCKED:** needs Google OAuth in n8n
 
 ## 7. CRM abstraction and integrations
-- [ ] Canonical model + adapter interface — *Acceptance:* documented and enforced by registry check
-- [ ] CRM service: permissions, field map, stage map, unmapped attributes → note — *Acceptance:* unit tests
-- [ ] Native (Postgres) adapter — *Acceptance:* integration tests against real Postgres
-- [ ] Twenty adapter — *Acceptance:* contract tests with mocked HTTP
-- [ ] Twenty adapter against a live Twenty instance — *Acceptance:* manual run recorded
-- [ ] Salesforce adapter (client-credentials OAuth, SOQL, describe) — *Acceptance:* contract tests with mocked HTTP
-- [ ] Salesforce live verification — **BLOCKED:** no Salesforce org (no Trailhead account); procedure in README
-- [ ] Schema discovery endpoint — *Acceptance:* returns fields for native; tested for Twenty/Salesforce with mocks
-- [ ] CRM webhook → canonical event → customer message — *Acceptance:* integration test
-- [ ] Encrypted CRM credential storage — *Acceptance:* unit test; ciphertext in DB
+- [x] Canonical model + adapter interface enforced by the registry. *Evidence:* registry unit test checks all methods for every provider
+- [x] CRM service: permissions, field map, stage map, unmapped attributes → note, partial-failure safety. *Evidence:* 9 unit tests
+- [x] Built-in (native) adapter. *Evidence:* integration tests against Postgres
+- [x] Twenty adapter: contract tests. *Evidence:* 11 contract tests
+- [x] Twenty adapter against a live Twenty instance. *Evidence:* `npm run crm:live-check` all 10 steps pass; two incompatibilities found (metadata shape, `targetPersonId`) and fixed
+- [x] Twenty webhook → canonical event → customer message, live. *Evidence:* deal moved in Twenty → "your appointment … is confirmed" logged, audit `qualified → booked`
+- [x] Salesforce adapter (client credentials / access token, SOQL, describe, Task notes): contract tests. *Evidence:* 9 contract tests
+- [ ] Salesforce live verification. **BLOCKED:** no Salesforce org. Procedure: README "Salesforce" + `npm run crm:live-check`
+- [ ] Salesforce change notifications (Outbound Messages / CDC). Not implemented
+- [x] Schema discovery endpoint. *Evidence:* built-in tested; Twenty live (person 27 fields, opportunity 22, note 13)
+- [x] Encrypted CRM credential storage, secrets never returned. *Evidence:* integration test checks the ciphertext and API responses
 
 ## 8. Domain configuration
-- [ ] Template schema (zod) — *Acceptance:* invalid template rejected with path
-- [ ] Templates: real_estate (baseline Aurelia), clinic, salon, coaching, restaurant, custom — *Acceptance:* all validate
-- [ ] Tenant knowledge + terminology overrides — *Acceptance:* prompt test shows overrides
-- [ ] Seed: demo tenants incl. Aurelia — *Acceptance:* seed script runs idempotently
+- [x] Template schema with readable errors. *Evidence:* unit test
+- [x] Templates: real_estate (baseline Aurelia), clinic, salon, coaching, restaurant, custom. *Evidence:* all six validate on startup
+- [x] Tenant knowledge, assistant name and terminology overrides. *Evidence:* unit tests
+- [x] Idempotent seed with the Aurelia baseline facts and two more demo businesses. *Evidence:* ran in the Compose stack
 
 ## 9. Data ingestion and normalisation
-- [ ] Phone normalisation (E.164 digits, national + calling code) — *Acceptance:* unit tests
-- [ ] Message dedupe by external id — *Acceptance:* integration test
-- [ ] Non-text messages answered with a fallback instead of silence (fixes L6) — *Acceptance:* unit test
+- [x] Phone normalisation. *Evidence:* unit tests
+- [x] Dedupe by external id. *Evidence:* integration test
+- [x] Non-text messages described instead of dropped (fixes L6). *Evidence:* unit test
 
 ## 10. AWS integration and infrastructure
-- [ ] `infra/docker-compose.yml` (Caddy, Postgres, n8n, API) + Caddyfile + `.env.example` — *Acceptance:* `docker compose config` valid; local stack healthy
-- [ ] API Dockerfile — *Acceptance:* image builds and passes health check
-- [ ] `amplify.yml` for `apps/web` — *Acceptance:* matches Amplify monorepo spec
-- [ ] GitHub Actions CI (api tests with Postgres service, web build, JSON validation) — *Acceptance:* green run on GitHub
-- [ ] GitHub Actions deploy (SSH to EC2) — *Acceptance:* file present; run needs EC2 secrets
-- [ ] EC2 + Elastic IP + Twenty on AWS — **BLOCKED:** needs team AWS account access; steps in README
+- [x] Compose stack (Postgres 17, n8n, API, Caddy edge profile), Caddyfile, `.env.example`. *Evidence:* `docker compose up` healthy locally; `config` valid with the example env
+- [x] API Dockerfile. *Evidence:* image builds; container healthy; seed runs inside
+- [x] `amplify.yml`. *Evidence:* valid YAML; matches the proposal's spec. Not deployed (see below)
+- [x] GitHub Actions CI and deploy workflows. *Evidence:* valid YAML; every CI step run locally. First run on GitHub happens on push
+- [ ] CI green on GitHub. Pending the first push of this branch
+- [ ] Deploy to EC2 + Amplify. **BLOCKED:** needs the team's AWS account. Steps: README "Deploy to AWS"
+- [ ] Amplify support for Next.js 16 confirmed. Pending an Amplify build (fallback documented in `ARCHITECTURE.md` §10)
 
 ## 11. Security and access control
-- [ ] API keys hashed at rest; bootstrap admin from env — *Acceptance:* unit test
-- [ ] RBAC roles `platform_admin`, `tenant_admin`, `agent`, `service` — *Acceptance:* unit tests for allow/deny matrix
-- [ ] Tenant isolation on every tenant-scoped route — *Acceptance:* integration test: tenant A key cannot read tenant B
-- [ ] CRM webhook token check (constant time) — *Acceptance:* integration test
-- [ ] Web app keeps the key server-side (httpOnly cookie + proxy) — *Acceptance:* code review + manual check
+- [x] API keys hashed at rest; bootstrap admin from env. *Evidence:* integration test
+- [x] RBAC roles and allow/deny matrix. *Evidence:* unit + integration tests
+- [x] Tenant isolation on every tenant-scoped route. *Evidence:* integration tests (tenants, conversations, takeover)
+- [x] CRM webhook token check (constant time). *Evidence:* integration test (wrong token → 404)
+- [x] Web app keeps the key server-side; agent/webhook routes blocked in the proxy. *Evidence:* live HTTP checks (401 without session, httpOnly cookie, 404 for `/api/af/agent/*`)
+- [x] Audit log written before responding. *Evidence:* race found by tests and fixed (commit `f9b1d85`)
+- [ ] Twenty signed webhook verification instead of a path token. Planned (see `ARCHITECTURE.md` §10)
 
 ## 12. Testing and validation
-- [ ] Unit test suite green
-- [ ] Integration suite green against Postgres 16
-- [ ] n8n workflow import verified
-- [ ] Web build green
-- [ ] Local end-to-end demo (web playground → API → CRM) without LLM — *Acceptance:* scripted run recorded in README
+- [x] API unit suite: 60 tests green
+- [x] API integration suite: 31 tests green on Postgres 16 and 17 (91 total, 3 consecutive green runs)
+- [x] n8n workflow import and execution verified (n8n 2.49.8)
+- [x] Web `next build` and `eslint` green; pages and proxy verified over HTTP
+- [x] Local end-to-end without an LLM: web app → API → n8n → API (fallback path), and live Twenty CRM loop
+- [ ] Visual check of the web UI in a browser. Not done here (no browser available); pages render server-side with HTTP 200
 
 ## 13. Documentation
 - [x] `CODEBASE_ANALYSIS.md`, `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`, this checklist
-- [ ] `README.md`: setup, run locally, demo, deploy, live-credential test procedures
-- [ ] `.env.example` files without secrets
+- [x] `README.md`: run locally, tests, demo, live integrations, AWS deploy, security
+- [x] `.env.example` without secrets
 
 ## 14. MVP demonstration and final review
-- [ ] Demo script updated for the implemented features
-- [ ] Final report: implemented vs pending vs blocked
-- [ ] Feature branch pushed (no merge)
+- [x] Demo script updated for the implemented features (README "Demo")
+- [x] Final report: implemented vs pending vs blocked
+- [ ] Feature branch pushed (no merge). See the final report for status
