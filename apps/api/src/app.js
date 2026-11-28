@@ -40,8 +40,10 @@ export function createApp({ db, templates, config, logger, fetch = globalThis.fe
     const start = process.hrtime.bigint();
     res.on('finish', () => {
       const ms = Number(process.hrtime.bigint() - start) / 1e6;
-      // Paths can carry the CRM webhook token; log the route shape instead.
-      const path = req.path.startsWith('/v1/webhooks/') ? '/v1/webhooks/crm/:tenantId/:token' : req.path;
+      // req.path is router-relative once routing ran; use the original URL without the query string.
+      // Webhook paths carry the CRM token, so only their shape is logged.
+      const full = req.originalUrl.split('?')[0];
+      const path = full.startsWith('/v1/webhooks/') ? '/v1/webhooks/crm/:tenantId/:token' : full;
       logger.info({ method: req.method, path, status: res.statusCode, ms: Math.round(ms), key: req.principal?.keyId }, 'request');
     });
     next();
