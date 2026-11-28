@@ -1,0 +1,76 @@
+{
+  "name": "AntiForge - Agent send",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "agent-send",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        200
+      ],
+      "id": "5a374d9f-a9a7-0009-66bb-e932b68c4423",
+      "name": "From AntiForge API",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "antiforgeHookSecret",
+          "name": "AntiForge hook secret"
+        }
+      },
+      "webhookId": "c132bfce-191c-1904-e8bc-34a7893462cd"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $json.body.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $json.body.to }}",
+        "textBody": "={{ $json.body.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        200
+      ],
+      "id": "cb694ff3-a334-f491-c977-33692b818294",
+      "name": "Send WhatsApp message",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "antiforgeWhatsApp",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "webhookId": "86c9370a-d39b-dd14-9623-ecc1817bd01e"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "From AntiForge API": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}

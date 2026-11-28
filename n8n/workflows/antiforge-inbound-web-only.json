@@ -1,0 +1,938 @@
+{
+  "name": "AntiForge - Inbound (web chat only)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "web-chat",
+        "authentication": "headerAuth",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        420
+      ],
+      "id": "90d2ce16-cad1-1be2-f0e3-76b86b84c72b",
+      "name": "Web chat",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "antiforgeHookSecret",
+          "name": "AntiForge hook secret"
+        }
+      },
+      "webhookId": "e4fb292c-0ae6-23cd-498d-a8b9757ba6c0"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// WhatsApp Trigger items are Meta 'value' objects; web chat arrives already wrapped by the API.\nconst j = $json;\nif (j.body && j.body.source === 'web') return { json: j.body };\nreturn { json: { source: 'whatsapp', payload: j } };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "id": "5b2ffa2d-1f63-dc8f-a15f-28e6cbbc328f",
+      "name": "Build envelope"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ANTIFORGE_API_URL }}/v1/agent/inbound",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        300
+      ],
+      "id": "eafd3e5c-f1b9-a5ae-b60d-45dad5d7bb1a",
+      "name": "Prepare (API)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "antiforgeApiKey",
+          "name": "AntiForge API key"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e79a7990-513f-eab3-3dc8-0a72e587f78d",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "reply",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        300
+      ],
+      "id": "5a4a1ef9-160c-0d3e-7814-c38d1d799635",
+      "name": "Reply with agent?"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d14d197d-5492-04b5-3860-21908c065f38",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "auto_reply",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "1fc63b22-99c0-1d47-28a9-2d1455834f35",
+              "leftValue": "={{ $json.channel }}",
+              "rightValue": "whatsapp",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        520
+      ],
+      "id": "99f3f5c5-3cc1-4065-9446-f43c58b82880",
+      "name": "Auto reply on WhatsApp?"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $json.reply_target.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $json.reply_target.to }}",
+        "textBody": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1100,
+        520
+      ],
+      "id": "d49e53c1-a392-955b-1243-2390f6ce91b4",
+      "name": "Send auto reply",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "antiforgeWhatsApp",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "webhookId": "f5634823-ab2f-dc0b-6986-32a2809eb647"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text }}",
+        "options": {
+          "systemMessage": "={{ $json.system_prompt }}",
+          "maxIterations": 8
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        960,
+        200
+      ],
+      "id": "cbf68c79-81f6-1fe9-4065-299cbc2f049f",
+      "name": "AI Agent",
+      "onError": "continueErrorOutput",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        460
+      ],
+      "id": "df7b7471-9bb5-0c23-f0f7-5da130c64f16",
+      "name": "Gemini",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "antiforgeGemini",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Prepare (API)').item.json.session_id }}",
+        "tableName": "n8n_chat_histories",
+        "contextWindowLength": 15
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryPostgresChat",
+      "typeVersion": 1.3,
+      "position": [
+        860,
+        460
+      ],
+      "id": "a3dd00f9-c8ee-d326-ed9c-e89793d68dfa",
+      "name": "Postgres Chat Memory",
+      "credentials": {
+        "postgres": {
+          "id": "antiforgePostgres",
+          "name": "AntiForge Postgres"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Look up what the CRM already knows about this customer: contact details, saved attributes and open deals.",
+        "method": "POST",
+        "url": "={{ $env.ANTIFORGE_API_URL }}/v1/agent/tools/crm_get_context",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $('Prepare (API)').item.json.conversation_id, args: {} }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        1000,
+        560
+      ],
+      "id": "2b98c47b-7c71-e0de-6e32-a8084c39afd1",
+      "name": "crm_get_context",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "antiforgeApiKey",
+          "name": "AntiForge API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Create or update this customer in the CRM. Call as soon as you learn their name or any lead attribute, and again when you learn more.",
+        "method": "POST",
+        "url": "={{ $env.ANTIFORGE_API_URL }}/v1/agent/tools/crm_upsert_contact",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $('Prepare (API)').item.json.conversation_id, args: { name: $fromAI('name', 'Customer full name, if known. Empty if unknown.', 'string'), email: $fromAI('email', 'Customer email, if they shared it. Empty otherwise.', 'string'), attributes: $fromAI('attributes', 'JSON object of lead attributes using only the attribute keys listed in the system prompt, e.g. {\"budget\": \"50 lakh\"}', 'json') } }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        1120,
+        560
+      ],
+      "id": "c934067b-304b-d0ce-adb4-f09848d91868",
+      "name": "crm_upsert_contact",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "antiforgeApiKey",
+          "name": "AntiForge API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Move the customer in the sales pipeline. stage must be one of: qualified, booked, won, lost.",
+        "method": "POST",
+        "url": "={{ $env.ANTIFORGE_API_URL }}/v1/agent/tools/crm_update_stage",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $('Prepare (API)').item.json.conversation_id, args: { stage: $fromAI('stage', 'One of: qualified, booked, won, lost', 'string'), title: $fromAI('title', 'Short deal title, e.g. what they want. Empty to use the default.', 'string') || undefined } }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        1240,
+        560
+      ],
+      "id": "16e334e5-aa64-661f-9e6d-3fe0acf3486e",
+      "name": "crm_update_stage",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "antiforgeApiKey",
+          "name": "AntiForge API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Save an important detail about the customer that does not fit the lead attributes.",
+        "method": "POST",
+        "url": "={{ $env.ANTIFORGE_API_URL }}/v1/agent/tools/crm_add_note",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $('Prepare (API)').item.json.conversation_id, args: { title: $fromAI('title', 'Short note title', 'string'), body: $fromAI('body', 'The note text', 'string') } }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        1360,
+        560
+      ],
+      "id": "a033d7b2-433f-2ab1-f1ca-f62c99b82ce5",
+      "name": "crm_add_note",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "antiforgeApiKey",
+          "name": "AntiForge API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Pause the bot and alert the business team so a person takes over this conversation.",
+        "method": "POST",
+        "url": "={{ $env.ANTIFORGE_API_URL }}/v1/agent/tools/handoff_to_human",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $('Prepare (API)').item.json.conversation_id, args: { reason: $fromAI('reason', 'Short reason for the handoff', 'string') } }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        1480,
+        560
+      ],
+      "id": "97429e3b-2f9c-0022-21c0-40e3c9d7b129",
+      "name": "handoff_to_human",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "antiforgeApiKey",
+          "name": "AntiForge API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Check whether the business calendar is free for a time slot. Always call before book_appointment.",
+        "resource": "calendar",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Prepare (API)').item.json.booking.calendar_id }}"
+        },
+        "timeMin": "={{ $fromAI('start', 'Slot start, ISO 8601 with the business time zone offset', 'string') }}",
+        "timeMax": "={{ $fromAI('end', 'Slot end, ISO 8601 with the business time zone offset', 'string') }}",
+        "options": {
+          "timezone": "={{ $('Prepare (API)').item.json.booking.timezone }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1600,
+        560
+      ],
+      "id": "fa45a859-d6f4-a75b-84be-9039b0f8272f",
+      "name": "check_availability",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "antiforgeCalendar",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "descriptionType": "manual",
+        "toolDescription": "Create the booking in the business calendar. Call once, only after check_availability says the slot is free.",
+        "calendar": {
+          "__rl": true,
+          "mode": "id",
+          "value": "={{ $('Prepare (API)').item.json.booking.calendar_id }}"
+        },
+        "start": "={{ $fromAI('start', 'Start time, ISO 8601 with the business time zone offset', 'string') }}",
+        "end": "={{ $fromAI('end', 'End time, ISO 8601 with the business time zone offset', 'string') }}",
+        "additionalFields": {
+          "summary": "={{ $fromAI('summary', 'Event title as described in the system prompt', 'string') }}",
+          "description": "={{ $fromAI('description', 'Name, contact and what the customer wants', 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1720,
+        560
+      ],
+      "id": "1e4d1693-6640-563c-f5f5-ea351cab9cce",
+      "name": "book_appointment",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "antiforgeCalendar",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ANTIFORGE_API_URL }}/v1/agent/tools/handoff_to_human",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $('Prepare (API)').item.json.conversation_id, args: { reason: 'The AI agent failed to reply' } }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1180,
+        380
+      ],
+      "id": "9c41c8f3-132d-24ee-7060-2a54f2a54798",
+      "name": "Handoff after error",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "antiforgeApiKey",
+          "name": "AntiForge API key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5d288ad2-64ad-cc2a-7003-9c116c397be7",
+              "name": "output",
+              "type": "string",
+              "value": "Sorry, I'm having trouble replying right now. Someone from our team will get back to you shortly."
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1400,
+        380
+      ],
+      "id": "775c190e-e951-6097-0f0c-bcb3dd2afa32",
+      "name": "Fallback reply"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ANTIFORGE_API_URL }}/v1/agent/outbound",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $('Prepare (API)').item.json.conversation_id, text: $json.output }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1620,
+        200
+      ],
+      "id": "00d0ede6-6c76-32b8-7d1b-9d32522bd3d0",
+      "name": "Log reply (API)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "antiforgeApiKey",
+          "name": "AntiForge API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "1005b8f2-2335-9994-87b9-c04b3219541e",
+              "leftValue": "={{ $json.send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1840,
+        200
+      ],
+      "id": "92a6be56-8549-053c-5de6-16a912b1d2f7",
+      "name": "Send on WhatsApp?"
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "={{ $json.reply_target.phone_number_id }}",
+        "recipientPhoneNumber": "={{ $json.reply_target.to }}",
+        "textBody": "={{ $json.text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        2060,
+        200
+      ],
+      "id": "7455b0ad-6d83-e602-202b-b446b4459a9f",
+      "name": "Send reply",
+      "credentials": {
+        "whatsAppApi": {
+          "id": "antiforgeWhatsApp",
+          "name": "WhatsApp account"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 2,
+      "webhookId": "bae4fa95-bf7a-44bf-2a18-bfd772b5cf93"
+    },
+    {
+      "parameters": {
+        "text": "=Customer: {{ $('Prepare (API)').item.json.text }}\nAssistant: {{ $('AI Agent').item.json.output }}",
+        "schemaType": "fromAttributes",
+        "attributes": {
+          "attributes": [
+            {
+              "name": "intent",
+              "type": "string",
+              "description": "One of: inquiry, pricing, booking, reschedule, complaint, other",
+              "required": true
+            },
+            {
+              "name": "lead_score",
+              "type": "number",
+              "description": "Whole number 0-100: how likely the customer is to buy or book",
+              "required": true
+            },
+            {
+              "name": "sentiment",
+              "type": "string",
+              "description": "One of: positive, neutral, negative",
+              "required": true
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        1620,
+        0
+      ],
+      "id": "94612b77-9af2-70a2-f0af-2f44354f2c66",
+      "name": "Extract insights",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1620,
+        -180
+      ],
+      "id": "6e590565-56ab-7ccd-97e1-caf0057631c8",
+      "name": "Gemini (insights)",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "antiforgeGemini",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.ANTIFORGE_API_URL }}/v1/agent/insights",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $('Prepare (API)').item.json.conversation_id, intent: String($json.output?.intent ?? '').toLowerCase() || undefined, lead_score: Math.max(0, Math.min(100, Math.round(Number($json.output?.lead_score)))) || undefined, sentiment: ['positive','neutral','negative'].includes(String($json.output?.sentiment).toLowerCase()) ? String($json.output.sentiment).toLowerCase() : undefined }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1840,
+        0
+      ],
+      "id": "64b25738-8ec4-3bf2-c3a9-ad0b78dc58f9",
+      "name": "Save insights (API)",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "antiforgeApiKey",
+          "name": "AntiForge API key"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Web chat": {
+      "main": [
+        [
+          {
+            "node": "Build envelope",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build envelope": {
+      "main": [
+        [
+          {
+            "node": "Prepare (API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare (API)": {
+      "main": [
+        [
+          {
+            "node": "Reply with agent?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply with agent?": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Auto reply on WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto reply on WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "Send auto reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Log reply (API)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Extract insights",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Handoff after error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Handoff after error": {
+      "main": [
+        [
+          {
+            "node": "Fallback reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fallback reply": {
+      "main": [
+        [
+          {
+            "node": "Log reply (API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log reply (API)": {
+      "main": [
+        [
+          {
+            "node": "Send on WhatsApp?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send on WhatsApp?": {
+      "main": [
+        [
+          {
+            "node": "Send reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Extract insights": {
+      "main": [
+        [
+          {
+            "node": "Save insights (API)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini (insights)": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Extract insights",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Chat Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "crm_get_context": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "crm_upsert_contact": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "crm_update_stage": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "crm_add_note": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "handoff_to_human": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "check_availability": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "book_appointment": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "tags": []
+}
