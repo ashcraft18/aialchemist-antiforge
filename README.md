@@ -96,7 +96,7 @@ The integration tests reset the `public` schema of the database they are given. 
 ## Live integrations
 
 ### Gemini
-Pass `GEMINI_API_KEY` to `scripts/n8n-setup.sh` (or edit the "Google Gemini(PaLM) Api account" credential in n8n). Use a key with billing enabled so free-tier rate limits cannot hit during a demo. The model is set in `n8n/build-workflows.mjs` (`models/gemini-3.6-flash`, as in the original workflow).
+Pass `GEMINI_API_KEY` to `scripts/n8n-setup.sh` (or edit the "Google Gemini(PaLM) Api account" credential in n8n). Use a key with billing enabled so free-tier rate limits cannot hit during a demo. The model is set in `n8n/build-workflows.mjs`: `models/gemini-3.5-flash-lite`. The original workflow used `gemini-3.6-flash`, which returned 503 "high demand" errors on the free tier; Flash Lite answered in about 3 seconds. Free-tier quota is per Google Cloud project, so use a key from a fresh project (or enable billing) if you hit "requests per day limit exceeded".
 
 ### WhatsApp (Meta Cloud API)
 1. In Meta Business Settings create a **System User** with access to the app and the WhatsApp account and generate a permanent token (the temporary token expires after 24 hours).

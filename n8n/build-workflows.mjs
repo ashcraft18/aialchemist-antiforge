@@ -145,7 +145,7 @@ const inboundNodes = [
     { promptType: 'define', text: '={{ $json.text }}', options: { systemMessage: '={{ $json.system_prompt }}', maxIterations: 8 } },
     { onError: 'continueErrorOutput', retryOnFail: true, maxTries: 2, waitBetweenTries: 2000 },
   ),
-  node('Gemini', '@n8n/n8n-nodes-langchain.lmChatGoogleGemini', 1.2, [720, 460], { modelName: 'models/gemini-3.6-flash', options: {} }, { credentials: CRED.gemini }),
+  node('Gemini', '@n8n/n8n-nodes-langchain.lmChatGoogleGemini', 1.2, [720, 460], { modelName: 'models/gemini-3.5-flash-lite', options: {} }, { credentials: CRED.gemini }),
   node(
     'Postgres Chat Memory',
     '@n8n/n8n-nodes-langchain.memoryPostgresChat',
@@ -257,7 +257,7 @@ const inboundNodes = [
     },
     { onError: 'continueRegularOutput' },
   ),
-  node('Gemini (insights)', '@n8n/n8n-nodes-langchain.lmChatGoogleGemini', 1.2, [1620, -180], { modelName: 'models/gemini-3.6-flash', options: {} }, { credentials: CRED.gemini }),
+  node('Gemini (insights)', '@n8n/n8n-nodes-langchain.lmChatGoogleGemini', 1.2, [1620, -180], { modelName: 'models/gemini-3.5-flash-lite', options: {} }, { credentials: CRED.gemini }),
   apiCall(
     'Save insights (API)',
     [1840, 0],
