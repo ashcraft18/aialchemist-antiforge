@@ -139,7 +139,7 @@ Write `apps/api/src/crm/adapters/<name>.js` implementing the adapter interface i
 
 Follows the approved proposal: one EC2 host for the backend, Amplify for the web app.
 
-1. **EC2** (`ap-south-1`): Ubuntu 24.04, t3.large, 40 GB gp3. Security group: 22 from your IP, 80 and 443 from anywhere. Allocate and attach an **Elastic IP**. Your domain is the IP with dashes on sslip.io, e.g. `13-233-10-20.sslip.io`.
+1. **EC2** (`ap-south-1`): Ubuntu 24.04, t3.large (or **m7i-flex.large** on an AWS free-plan account, which only allows free-tier types; same 2 vCPU / 8 GB), 40 GB gp3. Security group: 22 from your IP, 80 and 443 from anywhere. Allocate and attach an **Elastic IP**. Your domain is the IP with dashes on sslip.io, e.g. `13-233-10-20.sslip.io`.
 2. On the instance:
    ```bash
    curl -fsSL https://get.docker.com | sudo sh && sudo usermod -aG docker ubuntu && newgrp docker
@@ -149,8 +149,8 @@ Follows the approved proposal: one EC2 host for the backend, Amplify for the web
                                                                    # N8N_HOST/N8N_PROTOCOL/N8N_WEBHOOK_URL/N8N_SECURE_COOKIE for HTTPS
    docker compose -f infra/docker-compose.yml --env-file infra/.env --profile edge up -d --build
    ```
-   Caddy obtains certificates for `n8n.`, `api.` and `crm.` automatically. Then run Twenty (above, with `SERVER_URL=https://crm.<DOMAIN>`), the seed, and `scripts/n8n-setup.sh`.
-3. **Amplify:** Create app → GitHub → this repo and branch → monorepo, app root `apps/web` (uses [`amplify.yml`](amplify.yml)) → environment variable `API_URL=https://api.<DOMAIN>` → deploy.
+   Caddy obtains certificates for `app.` (web app), `api.`, `n8n.` and `crm.` automatically. Run `docker compose exec` commands with `</dev/null` when piping a script over SSH, or they swallow the rest of it. Then run Twenty (above, with `SERVER_URL=https://crm.<DOMAIN>`), the seed, and `scripts/n8n-setup.sh` (needs `sudo apt-get install -y nodejs`). **Immediately** open `https://n8n.<DOMAIN>` and `https://crm.<DOMAIN>` and create the owner accounts: until you do, anyone who finds the URL can claim them.
+3. **Amplify (optional):** the `edge` profile already serves the web app at `https://app.<DOMAIN>`. To use Amplify instead: Create app → GitHub → this repo and branch → monorepo, app root `apps/web` (uses [`amplify.yml`](amplify.yml)) → environment variable `API_URL=https://api.<DOMAIN>` → deploy.
 4. **GitHub Actions:** add repository secrets `EC2_HOST` and `EC2_SSH_KEY` to enable [`deploy.yml`](.github/workflows/deploy.yml) on pushes to `main`. CI ([`ci.yml`](.github/workflows/ci.yml)) runs on every push and pull request.
 
 Production path (load, scale, managed services) is in [ARCHITECTURE.md §9](ARCHITECTURE.md).
