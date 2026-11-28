@@ -77,7 +77,7 @@ Last updated: 2026-11-28, branch `feature/scalable-domain-agnostic-crm-chatbot`.
 - [x] API Dockerfile. *Evidence:* image builds; container healthy; seed runs inside
 - [x] `amplify.yml`. *Evidence:* valid YAML; matches the proposal's spec. Not deployed (see below)
 - [x] GitHub Actions CI and deploy workflows. *Evidence:* valid YAML; every CI step run locally. First run on GitHub happens on push
-- [ ] CI green on GitHub. Pending the first push of this branch (blocked, see §14)
+- [x] CI green on GitHub. *Evidence:* run 46167508073, all 4 jobs passed
 - [ ] Deploy to EC2 + Amplify. **BLOCKED:** needs the team's AWS account. Steps: README "Deploy to AWS"
 - [ ] Amplify support for Next.js 16 confirmed. Pending an Amplify build (fallback documented in `ARCHITECTURE.md` §10)
 
@@ -106,4 +106,4 @@ Last updated: 2026-11-28, branch `feature/scalable-domain-agnostic-crm-chatbot`.
 ## 14. MVP demonstration and final review
 - [x] Demo script updated for the implemented features (README "Demo")
 - [x] Final report: implemented vs pending vs blocked
-- [ ] Feature branch pushed (no merge). **BLOCKED:** no GitHub credentials on this machine (`git push` → "Invalid username or token"). Run `git push -u origin feature/scalable-domain-agnostic-crm-chatbot` after signing in
+- [x] Feature branch pushed to origin (not merged)
