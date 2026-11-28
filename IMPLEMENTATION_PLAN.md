@@ -44,7 +44,7 @@ Cut in this order (mirrors the proposal's risk table): insights extraction → S
 |-------|---------|-------|
 | Unit | `node --test` (built in, no extra dependency) | Normaliser, prompt builder, template validation, RBAC, secret box, CRM service mapping/permissions, adapters with mocked `fetch` |
 | Contract | `node --test` + recorded payload shapes | Twenty and Salesforce request/response mapping |
-| Integration | `node --test` against a real Postgres 16 container (`TEST_DATABASE_URL`) | Migrations, inbound pipeline, tool endpoints, takeover, webhooks, tenant isolation, native CRM |
+| Integration | `node --test` against a real Postgres container (verified on 16 and 17) (`TEST_DATABASE_URL`) | Migrations, inbound pipeline, tool endpoints, takeover, webhooks, tenant isolation, native CRM |
 | Workflow | n8n CLI `import:workflow` in the `n8nio/n8n` container | Workflow JSON validity |
 | Web | `next build` + lint | Type and build errors |
 | Manual / live | Documented procedures in `README.md` | WhatsApp, Gemini, Twenty and Salesforce with real credentials |
