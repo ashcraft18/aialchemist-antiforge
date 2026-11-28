@@ -252,7 +252,9 @@ describe('AntiForge API (integration, real Postgres)', { skip }, () => {
 
   describe('CRM permissions', () => {
     it('returns ok=false to the agent when the connection forbids the operation', async () => {
-      const t = (await h.call('POST', '/v1/tenants', { key: BOOTSTRAP, body: { name: 'Readonly Co', template_id: 'custom', wa_phone_number_id: '333333' } })).body;
+      const created = await h.call('POST', '/v1/tenants', { key: BOOTSTRAP, body: { name: 'Readonly Co', template_id: 'custom', wa_phone_number_id: '333333' } });
+      assert.equal(created.status, 201, JSON.stringify(created.body));
+      const t = created.body;
       const put = await h.call('PUT', `/v1/tenants/${t.tenant.id}/crm`, {
         key: t.admin_key,
         body: { provider: 'native', settings: { permissions: { contact: ['read'], deal: ['read'], note: [] } } },

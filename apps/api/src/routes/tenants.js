@@ -113,12 +113,12 @@ export function tenantRoutes({ db, tenantService, crmConnections, templates, con
     const input = validate(crmInput, req.body);
     await tenantService.get(req.params.id);
     const test = await crmConnections.save(req.params.id, input, { test: input.test });
-    db.query('INSERT INTO audit_log (tenant_id, actor, action, detail) VALUES ($1, $2, $3, $4)', [
+    await db.query('INSERT INTO audit_log (tenant_id, actor, action, detail) VALUES ($1, $2, $3, $4)', [
       req.params.id,
       req.principal.keyId,
       'crm.connection.save',
       { provider: input.provider },
-    ]).catch(() => {});
+    ]);
     res.json({ connection: await crmConnections.describe(req.params.id), test });
   });
 

@@ -105,7 +105,7 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
       name: conversation.customer_name ?? undefined,
     });
     await setConversation(conversation.id, { crm_contact_id: String(contact.id) });
-    if (created) audit(tenantId, 'agent', 'crm.contact.create', { provider: svc.provider, contactId: contact.id });
+    if (created) await audit(tenantId, 'agent', 'crm.contact.create', { provider: svc.provider, contactId: contact.id });
     conversation.crm_contact_id = String(contact.id);
     return conversation.crm_contact_id;
   }
@@ -127,7 +127,7 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
       const update = { crm_contact_id: String(contact.id) };
       if (args.name) update.customer_name = args.name;
       await setConversation(conversation.id, update);
-      audit(tenant.id, 'agent', created ? 'crm.contact.create' : 'crm.contact.update', {
+      await audit(tenant.id, 'agent', created ? 'crm.contact.create' : 'crm.contact.update', {
         provider: svc.provider,
         contactId: contact.id,
         attributes: Object.keys(args.attributes ?? {}),
@@ -152,14 +152,14 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
         amount: args.amount,
       });
       await setConversation(conversation.id, { stage: args.stage, crm_deal_id: String(deal.id) });
-      audit(tenant.id, 'agent', created ? 'crm.deal.create' : 'crm.deal.update', { provider: svc.provider, dealId: deal.id, stage: args.stage });
+      await audit(tenant.id, 'agent', created ? 'crm.deal.create' : 'crm.deal.update', { provider: svc.provider, dealId: deal.id, stage: args.stage });
       return { ok: true, deal_id: deal.id, stage: args.stage, message: `Stage set to ${args.stage}` };
     },
 
     async crm_add_note({ svc, conversation, tenant, args }) {
       const contactId = await ensureContact(svc, conversation, tenant.id);
       const note = await svc.addNote({ contactId, title: args.title || 'Chat note', body: args.body });
-      audit(tenant.id, 'agent', 'crm.note.create', { provider: svc.provider, noteId: note.id });
+      await audit(tenant.id, 'agent', 'crm.note.create', { provider: svc.provider, noteId: note.id });
       return { ok: true, note_id: note.id, message: 'Note saved' };
     },
 
@@ -167,7 +167,7 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
       await setConversation(conversation.id, { status: 'human' });
       const who = conversation.customer_name ? `${conversation.customer_name} (+${conversation.customer_id})` : `+${conversation.customer_id}`;
       const alerted = await messaging.alertOwner(tenant, `AntiForge: ${conversation.channel === 'web' ? 'A website visitor' : who} needs a person. Reason: ${args.reason}`);
-      audit(tenant.id, 'agent', 'conversation.handoff', { reason: args.reason, ownerAlerted: alerted });
+      await audit(tenant.id, 'agent', 'conversation.handoff', { reason: args.reason, ownerAlerted: alerted });
       return { ok: true, owner_alerted: alerted, message: 'A team member will take over. Tell the customer the team will contact them shortly.' };
     },
   };
@@ -209,13 +209,13 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
       const keyword = msg.text.trim().toLowerCase();
       if (KEYWORDS.stop.includes(keyword)) {
         await setConversation(conversation.id, { status: 'opted_out' });
-        audit(tenant.id, 'customer', 'conversation.opt_out');
+        await audit(tenant.id, 'customer', 'conversation.opt_out');
         return autoReply(tenant, conversation, `You're unsubscribed and won't get more messages from ${tenant.name}. Send START if you want to talk to us again.`);
       }
       if (conversation.status === 'opted_out') {
         if (!KEYWORDS.start.includes(keyword)) return { action: 'skip', reason: 'opted_out', conversation_id: conversation.id };
         await setConversation(conversation.id, { status: 'bot' });
-        audit(tenant.id, 'customer', 'conversation.opt_in');
+        await audit(tenant.id, 'customer', 'conversation.opt_in');
         return autoReply(tenant, conversation, `Welcome back to ${tenant.name}! How can we help you today?`);
       }
       if (conversation.status === 'human') {
@@ -277,7 +277,7 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
       } catch (err) {
         if (!(err instanceof CrmError)) throw err;
         logger.warn({ tool: name, code: err.code, provider: err.provider, tenantId: tenant.id }, 'agent tool failed');
-        audit(tenant.id, 'agent', `tool.${name}.failed`, { code: err.code });
+        await audit(tenant.id, 'agent', `tool.${name}.failed`, { code: err.code });
         return { ok: false, error: err.message };
       }
     },
@@ -341,7 +341,7 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
       if (conversation.stage === event.stage) return { handled: false, reason: 'no_change' };
 
       await setConversation(conversation.id, { stage: event.stage });
-      audit(tenantId, 'webhook', 'conversation.stage_changed', { from: conversation.stage, to: event.stage, provider: svc.provider });
+      await audit(tenantId, 'webhook', 'conversation.stage_changed', { from: conversation.stage, to: event.stage, provider: svc.provider });
 
       const template = effectiveTemplate(templates.get(tenant.template_id), tenant.config);
       const text = template.stage_messages[event.stage];
