@@ -44,9 +44,9 @@ Last updated: 2026-11-28, branch `feature/scalable-domain-agnostic-crm-chatbot`.
 - [x] n8n `AntiForge - Inbound` and web-only variant (agent, Postgres memory, 7 tools, fallback, insights). *Evidence:* imported and published in n8n 2.49.8; web message ran through every node; memory table created; agent error path → handoff → fallback verified
 - [x] n8n `AntiForge - Agent send`. *Evidence:* imported and published; API → n8n webhook verified with header auth
 - [x] Setup script for credentials + workflows. *Evidence:* ran against the Compose stack; leftover-secret bugs found and fixed
-- [ ] Live agent conversation with Gemini. **BLOCKED:** no Gemini API key in this environment. Procedure: README "Gemini"
-- [ ] WhatsApp live send/receive. **BLOCKED:** no Meta app credentials. Procedure: README "WhatsApp"
-- [ ] Google Calendar availability/booking tools live. **BLOCKED:** needs Google OAuth in n8n
+- [x] Live agent conversation with Gemini. *Evidence:* AWS deployment, `gemini-3.5-flash-lite`: grounded price answers, CRM contact + deal, intent and lead score (2026-11-29)
+- [x] WhatsApp live send/receive. *Evidence:* message from a real phone to the Meta test number answered by the salon agent (2026-11-29). Needed: correct phone number ID, app credentials in n8n, republish, and `POST /{waba-id}/subscribed_apps`
+- [x] Google Calendar availability/booking tools live. *Evidence:* "haircut this Sunday at 5 pm" created a calendar event, stage → booked, no double booking on follow-up (2026-11-29)
 
 ## 7. CRM abstraction and integrations
 - [x] Canonical model + adapter interface enforced by the registry. *Evidence:* registry unit test checks all methods for every provider
@@ -75,7 +75,7 @@ Last updated: 2026-11-28, branch `feature/scalable-domain-agnostic-crm-chatbot`.
 - [x] `amplify.yml`. *Evidence:* valid YAML; matches the proposal's spec. Not deployed (see below)
 - [x] GitHub Actions CI and deploy workflows. *Evidence:* valid YAML; every CI step run locally. First run on GitHub happens on push
 - [x] CI green on GitHub. *Evidence:* run 46167508073, all 4 jobs passed
-- [ ] Deploy to EC2 + Amplify. **BLOCKED:** needs the team's AWS account. Steps: README "Deploy to AWS"
+- [x] Deploy to EC2 (account `hackathon`, `ap-south-1`, m7i-flex.large, Elastic IP 3.111.253.28, HTTPS on sslip.io). Web app served from EC2 at `app.`; Amplify not used
 - [ ] Amplify support for Next.js 16 confirmed. Pending an Amplify build (fallback documented in `ARCHITECTURE.md` §10)
 
 ## 11. Security and access control
