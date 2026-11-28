@@ -311,8 +311,10 @@ const sendNodes = [
   }),
 ];
 
-function workflow(name, nodes, connections) {
+// Stable ids let scripts/n8n-setup.sh publish the workflows after importing them.
+function workflow(id, name, nodes, connections) {
   return {
+    id,
     name,
     nodes,
     pinData: {},
@@ -328,9 +330,9 @@ const webOnlyNodes = inboundNodes.filter((n) => n.name !== 'WhatsApp Trigger');
 const { 'WhatsApp Trigger': _wa, ...webOnlyConnections } = inboundConnections;
 
 const files = {
-  'antiforge-inbound.json': workflow('AntiForge - Inbound', inboundNodes, inboundConnections),
-  'antiforge-inbound-web-only.json': workflow('AntiForge - Inbound (web chat only)', webOnlyNodes, webOnlyConnections),
-  'antiforge-agent-send.json': workflow('AntiForge - Agent send', sendNodes, { 'From AntiForge API': main('Send WhatsApp message') }),
+  'antiforge-inbound.json': workflow('AfInboundAll0001', 'AntiForge - Inbound', inboundNodes, inboundConnections),
+  'antiforge-inbound-web-only.json': workflow('AfInboundWeb0001', 'AntiForge - Inbound (web chat only)', webOnlyNodes, webOnlyConnections),
+  'antiforge-agent-send.json': workflow('AfAgentSend00001', 'AntiForge - Agent send', sendNodes, { 'From AntiForge API': main('Send WhatsApp message') }),
 };
 
 // Fail loudly on dangling connections.
