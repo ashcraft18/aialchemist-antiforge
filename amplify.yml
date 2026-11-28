@@ -1,0 +1,25 @@
+# AWS Amplify Hosting build spec (proposal step 1.6). Monorepo app root: apps/web.
+# Amplify environment variables to set in the console: API_URL=https://api.<DOMAIN>
+# Amplify exposes env vars only at build time, so they are written to .env.production for the
+# server-side route handlers to read at runtime.
+version: 1
+applications:
+  - appRoot: apps/web
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - nvm use 22 || true
+            - npm ci
+        build:
+          commands:
+            - env | grep -E '^API_URL=' >> .env.production
+            - NEXT_TELEMETRY_DISABLED=1 npm run build
+      artifacts:
+        baseDirectory: .next
+        files:
+          - "**/*"
+      cache:
+        paths:
+          - node_modules/**/*
+          - .next/cache/**/*

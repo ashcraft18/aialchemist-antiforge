@@ -221,3 +221,17 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# --- AntiForge (Node / Next.js / n8n) ---
+node_modules/
+.next/
+out/
+coverage/
+.env.*
+!.env.example
+*.pem
+*.key
+.n8n/
+database.sqlite
+# The Python template above ignores lib/; re-include app source folders named lib
+!apps/**/lib/

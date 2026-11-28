@@ -1,0 +1,33 @@
+name: deploy-backend
+
+# Deploys the backend stack to the EC2 host when main changes (proposal step 3.5).
+# The web app deploys separately through AWS Amplify, which builds from GitHub on every push.
+# Required repository secrets: EC2_HOST, EC2_SSH_KEY. The host needs the repo cloned at ~/aialchemist-antiforge
+# and infra/.env filled in (README "Deploy to AWS").
+on:
+  push:
+    branches: [main]
+    paths: ["apps/api/**", "db/**", "templates/**", "infra/**", "n8n/workflows/**"]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backend
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Pull and restart the stack over SSH
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ubuntu
+          key: ${{ secrets.EC2_SSH_KEY }}
+          script: |
+            set -e
+            cd ~/aialchemist-antiforge
+            git pull --ff-only
+            docker compose -f infra/docker-compose.yml --env-file infra/.env --profile edge up -d --build
+            sleep 10
+            curl -fsS http://127.0.0.1:4000/health

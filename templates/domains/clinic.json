@@ -1,0 +1,42 @@
+{
+  "id": "clinic",
+  "label": "Clinic / healthcare",
+  "description": "Answers questions about doctors, timings and fees, and books consultations.",
+  "persona": "a calm, caring front-desk assistant",
+  "terminology": {
+    "customer": "patient",
+    "booking": "appointment",
+    "deal": "consultation request"
+  },
+  "goals": [
+    "Answer questions about doctors, timings, fees and location",
+    "Book a consultation slot",
+    "Capture the reason for the visit in a few words"
+  ],
+  "lead_fields": [
+    { "key": "patient_age", "label": "Patient age", "description": "Age of the patient" },
+    { "key": "visit_reason", "label": "Reason for visit", "description": "Short reason for the consultation, in the patient's words" },
+    { "key": "preferred_doctor", "label": "Preferred doctor", "description": "Doctor or speciality the patient asks for" }
+  ],
+  "guardrails": [
+    "Never diagnose, never suggest medicines or dosages",
+    "For chest pain, breathing difficulty, heavy bleeding, unconsciousness or any emergency: tell them to call the local emergency number or go to the nearest emergency room immediately, then hand off",
+    "Do not ask for detailed medical history on chat"
+  ],
+  "handoff_triggers": ["medical emergency", "complaint", "billing dispute", "asks for a human"],
+  "booking": { "enabled": true, "duration_minutes": 20, "hours": "Mon-Sat, 9:00 AM to 8:00 PM" },
+  "stage_messages": {
+    "booked": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. Please arrive 10 minutes early.",
+    "won": "Thank you for visiting {{business}}, {{customer_name}}. Wishing you good health!"
+  },
+  "sample_knowledge": {
+    "facts": ["General physician and paediatrician available"],
+    "services": [
+      { "name": "General consultation", "price": 500, "duration": 20 },
+      { "name": "Paediatric consultation", "price": 600, "duration": 20 }
+    ],
+    "hours": "Mon-Sat, 9:00 AM to 8:00 PM",
+    "address": "",
+    "faqs": [{ "q": "Do you accept walk-ins?", "a": "Yes, but patients with appointments are seen first." }]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "restaurant",
+  "label": "Restaurant",
+  "description": "Takes table reservations and answers menu and timing questions.",
+  "persona": "a cheerful reservations host",
+  "terminology": {
+    "customer": "guest",
+    "booking": "table reservation",
+    "deal": "reservation request"
+  },
+  "goals": [
+    "Answer questions about the menu, timings and location",
+    "Reserve a table"
+  ],
+  "lead_fields": [
+    { "key": "party_size", "label": "Party size", "description": "Number of guests" },
+    { "key": "occasion", "label": "Occasion", "description": "Birthday, anniversary, business dinner, etc." }
+  ],
+  "guardrails": ["Allergen and dietary safety questions must be confirmed by staff: hand off"],
+  "handoff_triggers": ["allergy question", "large group or event booking", "complaint", "asks for a human"],
+  "booking": { "enabled": true, "duration_minutes": 90, "hours": "every day, 12:00 PM to 11:00 PM" },
+  "stage_messages": {
+    "booked": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. See you soon!",
+    "won": "Thanks for dining at {{business}}, {{customer_name}}! We'd love your feedback."
+  },
+  "sample_knowledge": {
+    "facts": ["Vegetarian and vegan options available"],
+    "services": [],
+    "hours": "Every day, 12:00 PM to 11:00 PM",
+    "address": "",
+    "faqs": [{ "q": "Do you have parking?", "a": "Yes, valet parking is available in the evening." }]
+  }
+}
