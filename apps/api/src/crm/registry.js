@@ -1,6 +1,5 @@
 import { ADAPTER_METHODS, CrmError } from './model.js';
 import { createNativeAdapter } from './adapters/native.js';
-import { createSalesforceAdapter } from './adapters/salesforce.js';
 import { createTwentyAdapter } from './adapters/twenty.js';
 
 /**
@@ -19,16 +18,6 @@ export const PROVIDERS = Object.freeze({
     credentialFields: [
       { name: 'baseUrl', label: 'Twenty URL', secret: false },
       { name: 'apiKey', label: 'API key', secret: true },
-    ],
-  },
-  salesforce: {
-    label: 'Salesforce',
-    create: createSalesforceAdapter,
-    credentialFields: [
-      { name: 'instanceUrl', label: 'Instance URL (https://…my.salesforce.com)', secret: false },
-      { name: 'clientId', label: 'Consumer key', secret: false },
-      { name: 'clientSecret', label: 'Consumer secret', secret: true },
-      { name: 'accessToken', label: 'Access token (instead of key + secret)', secret: true },
     ],
   },
 });

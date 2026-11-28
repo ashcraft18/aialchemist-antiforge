@@ -95,7 +95,7 @@ Classification: **REUSE** (keep as is), **REFACTOR** (keep the idea, change the 
 | Code in JavaScript (handoff tag) | REFACTOR | Replaced by an explicit `handoff_to_human` tool (fixes L1); reply clean-up kept |
 | Send message | REFACTOR | `phoneNumberId` comes from the tenant; replies for the web channel are logged instead |
 | `start-n8n.bat` | REUSE (local dev) | Still valid for running n8n locally; the deployed stack uses Docker Compose |
-| — | NEW | Tenant & template store (Postgres), Express API, CRM abstraction layer with Twenty / native / Salesforce adapters, auth + RBAC, credential encryption, inbox with takeover, web playground, CRM→customer webhook loop, insight extraction, Next.js web app on Amplify, EC2 compose stack, CI/CD |
+| — | NEW | Tenant & template store (Postgres), Express API, CRM abstraction layer with Twenty and built-in (native) adapters, auth + RBAC, credential encryption, inbox with takeover, web playground, CRM→customer webhook loop, insight extraction, Next.js web app on Amplify, EC2 compose stack, CI/CD |
 
 ## 6. What carries over unchanged in behaviour
 

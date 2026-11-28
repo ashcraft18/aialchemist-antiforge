@@ -1,19 +1,14 @@
-// Runs the CRM adapter and service against a real CRM and reports each step.
+// Runs the Twenty adapter and the CRM service against a real Twenty instance and reports each step.
 // It creates one test contact, one deal and one note (named "AntiForge live check"); delete them afterwards if you like.
 //
-//   CRM_PROVIDER=twenty     TWENTY_URL=http://localhost:3000 TWENTY_API_KEY=...                  npm run crm:live-check
-//   CRM_PROVIDER=salesforce SF_INSTANCE_URL=https://x.my.salesforce.com SF_ACCESS_TOKEN=...      npm run crm:live-check
-//   (or SF_CLIENT_ID + SF_CLIENT_SECRET instead of SF_ACCESS_TOKEN)
+//   TWENTY_URL=http://localhost:3000 TWENTY_API_KEY=... npm run crm:live-check
 // Optional: CRM_FIELD_MAP='{"budget":"budget"}' to also write a mapped custom field.
 import { createAdapter } from '../src/crm/registry.js';
 import { createCrmService } from '../src/crm/service.js';
 import { normalizePhone } from '../src/domain/phone.js';
 
-const provider = process.env.CRM_PROVIDER ?? 'twenty';
-const credentials =
-  provider === 'twenty'
-    ? { baseUrl: process.env.TWENTY_URL, apiKey: process.env.TWENTY_API_KEY }
-    : { instanceUrl: process.env.SF_INSTANCE_URL, accessToken: process.env.SF_ACCESS_TOKEN, clientId: process.env.SF_CLIENT_ID, clientSecret: process.env.SF_CLIENT_SECRET };
+const provider = 'twenty';
+const credentials = { baseUrl: process.env.TWENTY_URL, apiKey: process.env.TWENTY_API_KEY };
 const fieldMap = process.env.CRM_FIELD_MAP ? JSON.parse(process.env.CRM_FIELD_MAP) : {};
 
 const adapter = createAdapter(provider, { credentials });

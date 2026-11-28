@@ -148,7 +148,6 @@ describe('CRM registry', () => {
     const deps = {
       native: { db: { query: async () => ({ rows: [] }) }, tenantId: 't1' },
       twenty: { credentials: { baseUrl: 'https://crm.example.com', apiKey: 'k' } },
-      salesforce: { credentials: { instanceUrl: 'https://x.my.salesforce.com', accessToken: 't' } },
     };
     for (const provider of Object.keys(PROVIDERS)) {
       const adapter = createAdapter(provider, deps[provider]);
@@ -159,6 +158,5 @@ describe('CRM registry', () => {
   it('rejects unknown providers and incomplete credentials', () => {
     assert.throws(() => createAdapter('hubspot', {}), /Unknown CRM provider "hubspot"/);
     assert.throws(() => createAdapter('twenty', { credentials: { baseUrl: 'crm.example.com' } }), (e) => e.code === 'invalid_config');
-    assert.throws(() => createAdapter('salesforce', { credentials: { instanceUrl: 'http://insecure' , accessToken: 't' } }), (e) => e.code === 'invalid_config');
   });
 });

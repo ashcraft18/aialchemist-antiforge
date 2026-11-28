@@ -158,7 +158,7 @@ export default function Onboard() {
               <Field id="wa" label="WhatsApp phone number ID (Meta, optional)" value={waId} onChange={setWaId} placeholder="1421453067714035" />
               <p className="-mt-2 text-xs text-muted">Connecting a number that another business uses moves it here.</p>
               <Field id="cal" label="Google Calendar ID (optional, enables booking)" value={calendarId} onChange={setCalendarId} placeholder="bookings@example.com" />
-              <p className="text-sm text-muted">The built-in CRM is used until you connect Twenty or Salesforce on the CRM tab.</p>
+              <p className="text-sm text-muted">The built-in CRM is used until you connect Twenty on the CRM tab.</p>
             </>
           )}
           <ErrorNote message={error} />

@@ -17,7 +17,7 @@ Last updated: 2026-11-28, branch `feature/scalable-domain-agnostic-crm-chatbot`.
 ## 3. Architecture gap analysis
 - [x] Target architecture, component responsibilities and flows. *Evidence:* `ARCHITECTURE.md`
 - [x] CRM adapter strategy and build-vs-integrate decision. *Evidence:* `ARCHITECTURE.md` §5
-- [x] Salesforce without Trailhead: alternatives identified. *Evidence:* contract tests + free Developer Edition path (README "Salesforce")
+- [x] Salesforce without Trailhead: evaluated. A contract-tested adapter was built, then removed at the team's request; the MVP is Twenty-only (`ARCHITECTURE.md` D7)
 - [x] Implementation sequence and testing strategy. *Evidence:* `IMPLEMENTATION_PLAN.md`
 
 ## 4. Repository setup
@@ -55,9 +55,6 @@ Last updated: 2026-11-28, branch `feature/scalable-domain-agnostic-crm-chatbot`.
 - [x] Twenty adapter: contract tests. *Evidence:* 11 contract tests
 - [x] Twenty adapter against a live Twenty instance. *Evidence:* `npm run crm:live-check` all 10 steps pass; two incompatibilities found (metadata shape, `targetPersonId`) and fixed
 - [x] Twenty webhook → canonical event → customer message, live. *Evidence:* deal moved in Twenty → "your appointment … is confirmed" logged, audit `qualified → booked`
-- [x] Salesforce adapter (client credentials / access token, SOQL, describe, Task notes): contract tests. *Evidence:* 9 contract tests
-- [ ] Salesforce live verification. **BLOCKED:** no Salesforce org. Procedure: README "Salesforce" + `npm run crm:live-check`
-- [ ] Salesforce change notifications (Outbound Messages / CDC). Not implemented
 - [x] Schema discovery endpoint. *Evidence:* built-in tested; Twenty live (person 27 fields, opportunity 22, note 13)
 - [x] Encrypted CRM credential storage, secrets never returned. *Evidence:* integration test checks the ciphertext and API responses
 
@@ -91,8 +88,8 @@ Last updated: 2026-11-28, branch `feature/scalable-domain-agnostic-crm-chatbot`.
 - [ ] Twenty signed webhook verification instead of a path token. Planned (see `ARCHITECTURE.md` §10)
 
 ## 12. Testing and validation
-- [x] API unit suite: 60 tests green
-- [x] API integration suite: 31 tests green on Postgres 16 and 17 (91 total, 3 consecutive green runs)
+- [x] API unit suite: 51 tests green (after removing the 9 Salesforce contract tests)
+- [x] API integration suite: 31 tests green on Postgres 16 and 17 (82 total after the Salesforce removal)
 - [x] n8n workflow import and execution verified (n8n 2.49.8)
 - [x] Web `next build` and `eslint` green; pages and proxy verified over HTTP
 - [x] Local end-to-end without an LLM: web app → API → n8n → API (fallback path), and live Twenty CRM loop

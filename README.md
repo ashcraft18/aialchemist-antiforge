@@ -18,7 +18,7 @@ WhatsApp ─► n8n ──► AntiForge API: who is the business? duplicate? opt
 Browser ─► Web app ─► API ─► n8n         │
                                           ▼
                            n8n AI Agent (Gemini + Postgres memory)
-                             tools ─► API ─► CRM adapter (Twenty · built-in · Salesforce)
+                             tools ─► API ─► CRM adapter (Twenty · built-in)
                              tools ─► Google Calendar
                                           ▼
                            API logs the reply ─► n8n sends it on WhatsApp
@@ -73,9 +73,9 @@ Without a Gemini key everything runs, but the agent cannot answer: you will see 
 
 ```bash
 cd apps/api
-npm run test:unit                                   # 60 unit + contract tests, no database needed
+npm run test:unit                                   # 51 unit + contract tests, no database needed
 docker run -d --name af-test-pg -p 5434:5432 -e POSTGRES_USER=antiforge -e POSTGRES_PASSWORD=antiforge -e POSTGRES_DB=antiforge_test postgres:17
-TEST_DATABASE_URL=postgres://antiforge:antiforge@localhost:5434/antiforge_test npm test   # all 91 tests
+TEST_DATABASE_URL=postgres://antiforge:antiforge@localhost:5434/antiforge_test npm test   # all 82 tests
 npm run lint
 
 cd ../web && npm run lint && API_URL=http://localhost:4000 npm run build
@@ -124,7 +124,7 @@ Then in Twenty: create the workspace → Settings → APIs & Webhooks → create
 - **Lost stage:** add a `LOST` option to Opportunity → Stage, or map *lost* to another stage.
 - **Stage-change messages:** add a webhook in Twenty (operation `opportunity.updated`) pointing at the *Webhook URL* shown on the *CRM* tab. Set `PUBLIC_API_URL=https://api.<DOMAIN>` so that URL is public: Twenty refuses to call private IP addresses (SSRF protection). For a local test only, set `OUTBOUND_HTTP_ALLOWED_INTERNAL_HOSTS=api` on Twenty's `server` and `worker`, attach them to the `antiforge_default` network, and use `http://api:4000/...` as the target.
 
-Check any Twenty (or Salesforce) instance end to end with the adapter's live check. It creates one test contact, deal and note:
+Check any Twenty instance end to end with the adapter's live check. It creates one test contact, deal and note:
 
 ```bash
 cd apps/api && CRM_PROVIDER=twenty TWENTY_URL=http://localhost:3000 TWENTY_API_KEY=<key> npm run crm:live-check
@@ -132,16 +132,8 @@ cd apps/api && CRM_PROVIDER=twenty TWENTY_URL=http://localhost:3000 TWENTY_API_K
 
 Verified on 2026-11-28 against the `twentycrm/twenty:latest` image: all live-check steps, field discovery, and the webhook → stage → customer message loop.
 
-### Salesforce (no Trailhead account needed)
-The adapter is implemented and covered by contract tests, but it has not been run against a live org. To try it (then run `CRM_PROVIDER=salesforce SF_INSTANCE_URL=... SF_ACCESS_TOKEN=... npm run crm:live-check` in `apps/api`):
-1. Sign up for a free **Salesforce Developer Edition** org at https://developer.salesforce.com/signup. This is a separate sign-up from Trailhead and Trailhead Playgrounds.
-2. Quickest path: install the Salesforce CLI, `sf org login web`, then `sf org display --verbose` and copy the *Instance Url* and *Access Token* into the CRM tab (fields *Instance URL* and *Access token*). Tokens expire; for a lasting connection create an External Client App with the OAuth client-credentials flow and use *Consumer key* / *Consumer secret* instead.
-3. Default stage mapping: inquiry → Prospecting, qualified → Qualification, booked → Needs Analysis, won → Closed Won, lost → Closed Lost. Custom fields use API names such as `Budget__c`.
-
-Salesforce does not call AntiForge back yet (stage-change messages need Outbound Messages or Change Data Capture, not implemented).
-
 ### Adding another CRM
-Write `apps/api/src/crm/adapters/<name>.js` implementing the adapter interface in [ARCHITECTURE.md §5.2](ARCHITECTURE.md), register it in `apps/api/src/crm/registry.js`, and add contract tests like `test/unit/twenty-adapter.test.js`. Nothing else changes.
+Write `apps/api/src/crm/adapters/<name>.js` implementing the adapter interface in [ARCHITECTURE.md §5.2](ARCHITECTURE.md), register it in `apps/api/src/crm/registry.js`, and add contract tests like `test/unit/twenty-adapter.test.js`. Nothing else changes. Salesforce, HubSpot or Zoho would each be one adapter.
 
 ## Deploy to AWS
 
