@@ -7,6 +7,10 @@ api.{$DOMAIN} {
 	reverse_proxy api:4000
 }
 
+app.{$DOMAIN} {
+	reverse_proxy web:3000
+}
+
 crm.{$DOMAIN} {
 	reverse_proxy host.docker.internal:3000
 }

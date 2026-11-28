@@ -68,11 +68,20 @@ services:
     ports:
       - "127.0.0.1:5678:5678"
 
+  # Web app on the EC2 host (served at app.<DOMAIN>). Amplify can host it instead; see README.
+  web:
+    build: ../apps/web
+    profiles: ["edge"]
+    restart: unless-stopped
+    depends_on: [api]
+    environment:
+      API_URL: http://api:4000
+
   caddy:
     image: caddy:2
     profiles: ["edge"]
     restart: unless-stopped
-    depends_on: [api, n8n]
+    depends_on: [api, n8n, web]
     environment:
       DOMAIN: ${DOMAIN}
     ports:
