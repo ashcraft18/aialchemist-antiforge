@@ -76,7 +76,10 @@ function Thread({ tenantId, conversation, onChange }: { tenantId: string; conver
   const [error, setError] = useState<string | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const count = msgs.data?.messages.length ?? 0;
-  useEffect(() => bottom.current?.scrollIntoView({ block: "end" }), [count]);
+  // Braces matter: Chrome now returns a Promise from scrollIntoView, and React would call it as a cleanup.
+  useEffect(() => {
+    bottom.current?.scrollIntoView({ block: "end" });
+  }, [count]);
 
   async function setStatus(status: "bot" | "human") {
     setError(null);
