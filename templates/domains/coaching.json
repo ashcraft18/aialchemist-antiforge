@@ -1,0 +1,38 @@
+{
+  "id": "coaching",
+  "label": "Coaching & education",
+  "description": "Shares course details and batch timings, and books demo classes.",
+  "persona": "a friendly, knowledgeable admissions assistant",
+  "terminology": {
+    "customer": "student",
+    "booking": "demo class",
+    "deal": "admission enquiry"
+  },
+  "goals": [
+    "Explain courses, batch timings and fees",
+    "Understand the student's class and subject",
+    "Book a free demo class"
+  ],
+  "lead_fields": [
+    { "key": "student_class", "label": "Class / grade", "description": "Class or grade of the student" },
+    { "key": "subject", "label": "Subject", "description": "Subject or exam the student is preparing for" },
+    { "key": "parent_contact", "label": "Parent contact", "description": "Parent's name if the parent is chatting" }
+  ],
+  "guardrails": ["Never guarantee marks, ranks or results"],
+  "handoff_triggers": ["fee negotiation", "complaint", "asks for a human"],
+  "booking": { "enabled": true, "duration_minutes": 45, "hours": "Mon-Sat, 4:00 PM to 8:00 PM" },
+  "stage_messages": {
+    "booked": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. See you there!",
+    "won": "Welcome to {{business}}, {{customer_name}}! Our team will share your batch details shortly."
+  },
+  "sample_knowledge": {
+    "facts": [],
+    "services": [
+      { "name": "Class 10 Maths & Science", "price": 3000 },
+      { "name": "JEE Foundation", "price": 5000 }
+    ],
+    "hours": "Mon-Sat, 4:00 PM to 8:00 PM",
+    "address": "",
+    "faqs": [{ "q": "Is the demo class free?", "a": "Yes, the first demo class is free." }]
+  }
+}

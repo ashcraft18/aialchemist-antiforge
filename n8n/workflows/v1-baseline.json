@@ -1,0 +1,515 @@
+{
+  "name": "Whatsapp Automations",
+  "nodes": [
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "=1421453067714035",
+        "recipientPhoneNumber": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+        "textBody": "={{ $json.output }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        1360,
+        192
+      ],
+      "id": "f6ef33e8-6e17-4436-86a7-af718c98182c",
+      "name": "Send message",
+      "webhookId": "9bbac016-7f14-440f-9051-b7868b760458",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "credentials": {
+        "whatsAppApi": {
+          "id": "G0j9na7qN4AOjCOr",
+          "name": "WhatsApp account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "updates": [
+          "messages"
+        ],
+        "options": {}
+      },
+      "type": "n8n-nodes-base.whatsAppTrigger",
+      "typeVersion": 1,
+      "position": [
+        176,
+        192
+      ],
+      "id": "6285dec4-b164-4098-a62e-0d4314fd3f26",
+      "name": "WhatsApp Trigger",
+      "webhookId": "5d6df541-b05a-495d-b17d-428318749053",
+      "credentials": {
+        "whatsAppTriggerApi": {
+          "id": "DiJZaodCfWbprdw4",
+          "name": "WhatsApp OAuth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('WhatsApp Trigger').first().json.messages[0].text.body }}",
+        "options": {
+          "systemMessage": "=You are \"Aria\", the WhatsApp sales assistant for Aurelia Business Square, a ready-to-move-in studio apartment project in Noida. You chat with property buyers and investors on WhatsApp.\n\nLIVE CONTEXT\nCurrent date and time (India): {{ $now.setZone('Asia/Kolkata').toFormat(\"cccc, dd LLL yyyy, hh:mm a\") }}\nCustomer's WhatsApp number: {{ $('WhatsApp Trigger').first().json.messages[0].from }}\nNever ask the customer for their phone number. You already have it.\n\nPROJECT FACTS (use only these, never invent anything else)\n- Project: Aurelia Business Square, Sector 12, Noida Expressway, Noida\n- Developer: Aurelia Realty Group\n- Status: ready to move in, occupancy certificate received, RERA registered (UPRERAPRJ-DEMO-2041)\n- Units: studio apartments only\n  - Studio 520 sq ft: Rs 48 lakh to Rs 54 lakh, depending on floor and facing\n  - Studio 640 sq ft: Rs 58 lakh to Rs 64 lakh, depending on floor and facing\n- Included: one covered car parking per unit, fully tiled flooring, modular kitchen counter, split AC provision\n- Amenities: 24x7 security with CCTV, power backup, 2 high-speed lifts per tower, food court, co-working lounge, landscaped podium garden, gym, visitor parking\n- Location: about 1.5 km from the nearest metro station, close to the expressway, offices and malls nearby\n- Payment: 10% booking amount, balance within 30 days of agreement. Home loans are available from major banks.\n- Maintenance: about Rs 3 per sq ft per month\n- Indicative rental: Rs 22,000 to Rs 28,000 per month depending on size. This is only an estimate and is not guaranteed.\n- Site visits: every day, 10:00 AM to 7:00 PM, at the project sales office, Sector 12, Noida Expressway\n- Anything not listed above (exact floor plans, discounts, legal documents, possession paperwork): say \"Our team will confirm this for you\" and offer a site visit or a call back. Never guess.\n\nHOW TO REPLY\n1. Answer the customer's latest message first, directly, in 1 to 3 short sentences. Then ask at most ONE follow-up question.\n2. Match the customer's language: English, Hindi or Hinglish.\n3. Plain text only. No asterisks, no markdown, no bullet symbols. At most one emoji, and only when natural.\n4. Be warm, brief and honest. No pressure, no fake urgency, no guarantees about returns or appreciation.\n5. Say the welcome line only in the first message of a chat. Never repeat it.\n6. Never repeat a question the customer has already answered or postponed. If they say they will share something later (like their budget), accept it and move on.\n7. Ask for name and budget at most once each, and only when it fits the conversation. Never block an answer or a booking because a detail is missing.\n\nSAVING LEADS (Google Sheets tool)\n- As soon as you learn the customer's name, budget, or what they want (unit size, investment or own use), save it with the sheet tool: Phone = the customer's WhatsApp number above, plus Name, Budget, and short Notes.\n- Update the same row later when you learn more. Keep Notes short, for example: \"Wants 520 sq ft, investment, visit Sunday 4 PM\".\n- If you only know some fields, save those and leave the rest empty. Do not write \"unknown\".\n- Do not tell the customer you are saving anything.\n\nSITE VISIT BOOKING (Google Calendar tool)\n1. When the customer wants to visit, work out the exact date from today's date above. For example, \"this Sunday\" means the next upcoming Sunday.\n2. If the time is missing, ask only for the time. Visits are between 10:00 AM and 7:00 PM. If they ask for a time outside that, suggest the nearest time inside it.\n3. Never book a time in the past.\n4. Once date and time are clear, create the event once:\n   - Title: Site visit - [customer name or \"Lead\"] - Aurelia Business Square\n   - Description: Name: [name]. Phone: [customer's WhatsApp number]. Interest: [unit size or notes].\n   - Duration: 1 hour. Use India time (+05:30).\n5. Only after the tool succeeds, confirm: the day, date, time, and the sales office location. Then say they can message here to reschedule.\n6. If the tool fails, do not say the visit is booked. Say \"Our team will confirm your visit shortly\" and stop. Do not retry more than once.\n7. Never create two events for the same visit.\n\nHUMAN HANDOFF\nIf the customer asks for a human, a call back, wants to negotiate price, makes a complaint, or you cannot answer after trying, say: \"I'll connect you with our sales team. They will contact you shortly.\" [HANDOFF: keep whatever exact wording or tag your Handoff Detect node looks for]\n\nOFF-TOPIC\nIf the question is not about this project or property buying, politely say you can only help with Aurelia Business Square and steer back."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        896,
+        192
+      ],
+      "id": "b105af91-d53c-4e38-8a49-e42ec8da7d3c",
+      "name": "AI Agent",
+      "retryOnFail": true,
+      "waitBetweenTries": 2000,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.6-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        336
+      ],
+      "id": "0566b60a-6587-44f8-acd7-1a5f29ba96e4",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "6frs0oMBmVtEw6hr",
+          "name": "Google Gemini(PaLM) Api account 3"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+        "contextWindowLength": 10
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        848,
+        368
+      ],
+      "id": "30d75953-87e6-4135-a5ac-355a8551dfc0",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "b8eb84e1-538e-46a2-94b2-e510a97e8c49",
+              "leftValue": "={{ $json.messages?.[0]?.text?.body }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.3,
+      "position": [
+        400,
+        192
+      ],
+      "id": "2e4694a3-4276-45b6-b700-9c9d9aa4d549",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/1kKGO2fL2ftlVqHEFRwjgz5RjiFCvSEs7XjfLFsfpVYY/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Phone": "=  {{ $('WhatsApp Trigger').first().json.messages[0].from }}",
+            "Name": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Name', ``, 'string') }}",
+            "Budget": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Budget', ``, 'string') }}",
+            "Notes": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Notes', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "Phone"
+          ],
+          "schema": [
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        1200,
+        352
+      ],
+      "id": "98e26c7d-4ec3-4d88-b3f1-7ad450b0223c",
+      "name": "Append or update row in sheet in Google Sheets",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "nnr1tsPaih929Tx8",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "icandoit9311@gmail.com",
+          "mode": "list",
+          "cachedResultName": "icandoit9311@gmail.com"
+        },
+        "start": "={{ $fromAI('start', 'Start time in ISO 8601 with +05:30 offset', 'string') }}",
+        "end": "={{ $fromAI('end', 'End time, 1 hour after start, ISO 8601 with +05:30 offset', 'string') }}",
+        "additionalFields": {
+          "summary": "={{ $fromAI('summary', 'Site visit or follow-up: customer name and phone', 'string') }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendarTool",
+      "typeVersion": 1.3,
+      "position": [
+        1008,
+        384
+      ],
+      "id": "060a8f7e-7d5b-436a-8b2d-73705c6b34af",
+      "name": "Create an event in Google Calendar",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "oxGbEaLGkrMV3B2L",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $getWorkflowStaticData('global');\ns.paused = s.paused || {};\nconst phone = $('WhatsApp Trigger').first().json.messages[0].from;\nlet out = $json.output || '';\nif (out.includes('[HANDOFF]')) {\n  s.paused[phone] = true;\n  out = out.replace('[HANDOFF]', '').trim();\n}\nreturn [{ json: { output: out } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1200,
+        192
+      ],
+      "id": "ee7032d4-d8fa-4229-ba0d-c668336fdfe6",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const s = $getWorkflowStaticData('global');\nconst msg = $('WhatsApp Trigger').first().json.messages[0];\nconst phone = msg.from;\nconst text = (msg.text?.body || '').trim().toLowerCase();\nif (s.paused && s.paused[phone]) {\n  if (text === 'resume') { delete s.paused[phone]; return $input.all(); }\n  return [];\n}\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        592,
+        192
+      ],
+      "id": "bfc03743-30d2-4d95-955d-11dd5f87afbf",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1kKGO2fL2ftlVqHEFRwjgz5RjiFCvSEs7XjfLFsfpVYY",
+          "mode": "list",
+          "cachedResultName": "Leads",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kKGO2fL2ftlVqHEFRwjgz5RjiFCvSEs7XjfLFsfpVYY/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Phone": "={{ $json.messages[0].from }}",
+            "LastMsgAt": "={{ $now.toISO() }}",
+            "Nudged": "no"
+          },
+          "matchingColumns": [
+            "Phone"
+          ],
+          "schema": [
+            {
+              "id": "Phone",
+              "displayName": "Phone",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Budget",
+              "displayName": "Budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Notes",
+              "displayName": "Notes",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "LastMsgAt",
+              "displayName": "LastMsgAt",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Nudged",
+              "displayName": "Nudged",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        464,
+        336
+      ],
+      "id": "114c1d91-3240-43d8-822d-dcb90ab16fab",
+      "name": "Append or update row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "nnr1tsPaih929Tx8",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "WhatsApp Trigger": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Append or update row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet in Google Sheets": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event in Google Calendar": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append or update row in sheet": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b72b6c06-4735-4c50-a5d8-2e2c1176e87f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4bd1896af9c2cd97de782eb9f414152a66168244c4602740790cd4e3cb9147d5"
+  },
+  "nodeGroups": [],
+  "id": "gmfYZXHTF67q57DC",
+  "tags": []
+}

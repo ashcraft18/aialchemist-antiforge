@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/.next
+**/.env
+**/.env.*
+apps/web
+n8n
+infra
+docs
+*.md
