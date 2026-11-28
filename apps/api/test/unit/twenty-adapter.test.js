@@ -62,14 +62,24 @@ describe('Twenty adapter (contract)', () => {
     assert.equal(updated.providerStage, 'CUSTOMER');
   });
 
-  it('creates a note and links it to the person', async () => {
+  it('falls back to personId for note targets on older Twenty versions', async () => {
+    const fetch = mockFetch([
+      { method: 'POST', path: /^\/rest\/notes$/, body: { data: { createNote: { id: 'n-1' } } } },
+      { method: 'POST', path: /^\/rest\/noteTargets$/, once: true, status: 400, body: { messages: ['Object noteTarget doesn\'t have any "targetPersonId" field.'] } },
+      { method: 'POST', path: /^\/rest\/noteTargets$/, body: { data: { createNoteTarget: { id: 'nt-1' } } } },
+    ]);
+    await createTwentyAdapter({ credentials, fetch }).addNote({ contactId: 'p-1', body: 'x' });
+    assert.deepEqual(fetch.calls[2].body, { noteId: 'n-1', personId: 'p-1' });
+  });
+
+  it('creates a note and links it through targetPersonId (verified against live Twenty)', async () => {
     const fetch = mockFetch([
       { method: 'POST', path: /^\/rest\/notes$/, body: { data: { createNote: { id: 'n-1' } } } },
       { method: 'POST', path: /^\/rest\/noteTargets$/, body: { data: { createNoteTarget: { id: 'nt-1' } } } },
     ]);
     const note = await createTwentyAdapter({ credentials, fetch }).addNote({ contactId: 'p-1', title: 'Chat', body: 'Wants 520 sq ft' });
     assert.deepEqual(fetch.calls[0].body, { title: 'Chat', bodyV2: { markdown: 'Wants 520 sq ft' } });
-    assert.deepEqual(fetch.calls[1].body, { noteId: 'n-1', personId: 'p-1' });
+    assert.deepEqual(fetch.calls[1].body, { noteId: 'n-1', targetPersonId: 'p-1' });
     assert.deepEqual(note, { id: 'n-1' });
   });
 
@@ -85,23 +95,16 @@ describe('Twenty adapter (contract)', () => {
     await assert.rejects(a.updateContact('p-1', { fields: { budget: 'x' } }), (e) => e.code === 'provider_error' && /budget must be a number/.test(e.message));
   });
 
-  it('discovers person/opportunity/note fields from the metadata API', async () => {
-    const fetch = mockFetch([
-      {
-        method: 'GET',
-        path: /^\/rest\/metadata\/objects/,
-        body: {
-          data: {
-            objects: [
-              { nameSingular: 'person', labelSingular: 'Person', fields: [{ name: 'budget', label: 'Budget', type: 'TEXT', isCustom: true, isActive: true }] },
-              { nameSingular: 'company', labelSingular: 'Company', fields: [] },
-            ],
-          },
-        },
-      },
-    ]);
-    const schema = await createTwentyAdapter({ credentials, fetch }).describe();
-    assert.deepEqual(schema, { objects: [{ name: 'person', label: 'Person', fields: [{ name: 'budget', label: 'Budget', type: 'TEXT', custom: true }] }] });
+  it('discovers person/opportunity/note fields (current { data: [...] } and older { data: { objects } } shapes)', async () => {
+    const objects = [
+      { nameSingular: 'person', labelSingular: 'Person', fields: [{ name: 'budget', label: 'Budget', type: 'TEXT', isCustom: true, isActive: true }] },
+      { nameSingular: 'company', labelSingular: 'Company', fields: [] },
+    ];
+    const expected = { objects: [{ name: 'person', label: 'Person', fields: [{ name: 'budget', label: 'Budget', type: 'TEXT', custom: true }] }] };
+    for (const body of [{ data: objects, pageInfo: {}, totalCount: 2 }, { data: { objects } }]) {
+      const fetch = mockFetch([{ method: 'GET', path: /^\/rest\/metadata\/objects/, body }]);
+      assert.deepEqual(await createTwentyAdapter({ credentials, fetch }).describe(), expected);
+    }
   });
 
   it('parses opportunity webhooks and ignores other events', () => {

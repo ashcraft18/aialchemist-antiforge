@@ -15,7 +15,8 @@
     "create-key": "node --env-file-if-exists=.env src/scripts/create-key.js",
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
     "test:unit": "node --test \"test/unit/**/*.test.js\"",
-    "lint": "node scripts/check-syntax.js"
+    "lint": "node scripts/check-syntax.js",
+    "crm:live-check": "node scripts/live-crm-check.js"
   },
   "dependencies": {
     "express": "^5.3.0",

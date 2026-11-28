@@ -111,13 +111,20 @@ export function createCrmService({ adapter, settings = {} }) {
         contact = await adapter.createContact({ name, email, phone, fields: mapped });
         created = true;
       }
+      // The contact is already saved; a failed note must not hide that from the caller
+      // (otherwise the conversation never links to the contact and the next call creates a duplicate).
       let unmappedSavedAsNote = false;
+      let noteError;
       if (Object.keys(unmapped).length && allowed('note', 'create')) {
         const body = Object.entries(unmapped).map(([k, v]) => `${k}: ${v}`).join('\n');
-        await adapter.addNote({ contactId: contact.id, title: 'Details captured in chat', body });
-        unmappedSavedAsNote = true;
+        try {
+          await adapter.addNote({ contactId: contact.id, title: 'Details captured in chat', body });
+          unmappedSavedAsNote = true;
+        } catch (err) {
+          noteError = err.message;
+        }
       }
-      return { contact: toCanonicalContact(contact), created, unmapped: Object.keys(unmapped), unmappedSavedAsNote };
+      return { contact: toCanonicalContact(contact), created, unmapped: Object.keys(unmapped), unmappedSavedAsNote, noteError };
     },
 
     /** Moves the contact's deal to a canonical stage, creating the deal if needed. */

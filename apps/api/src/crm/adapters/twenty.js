@@ -71,7 +71,8 @@ export function createTwentyAdapter({ credentials, fetch: fetchImpl = globalThis
 
     async describe() {
       const res = await call('GET', '/rest/metadata/objects?limit=200');
-      const objects = res?.data?.objects ?? res?.objects ?? [];
+      // Current Twenty returns { data: [objects] }; older versions returned { data: { objects } }.
+      const objects = Array.isArray(res?.data) ? res.data : (res?.data?.objects ?? res?.objects ?? []);
       const wanted = new Set(['person', 'opportunity', 'note']);
       return {
         objects: objects
@@ -131,7 +132,15 @@ export function createTwentyAdapter({ credentials, fetch: fetchImpl = globalThis
 
     async addNote({ contactId, title, body }) {
       const note = unwrap(await call('POST', '/rest/notes', { title: title || 'Note', bodyV2: { markdown: body } }), 'createNote');
-      if (contactId) await call('POST', '/rest/noteTargets', { noteId: note.id, personId: contactId });
+      if (contactId) {
+        // Current Twenty links notes through the polymorphic "targetPerson" relation; older versions used "personId".
+        try {
+          await call('POST', '/rest/noteTargets', { noteId: note.id, targetPersonId: contactId });
+        } catch (err) {
+          if (!(err instanceof CrmError) || err.status !== 400 || !/targetPersonId/.test(err.message)) throw err;
+          await call('POST', '/rest/noteTargets', { noteId: note.id, personId: contactId });
+        }
+      }
       return { id: note.id };
     },
 

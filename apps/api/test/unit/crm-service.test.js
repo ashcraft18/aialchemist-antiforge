@@ -80,6 +80,19 @@ describe('CRM service', () => {
     assert.equal(adapter.notes[0].body, 'purpose: investment');
   });
 
+  it('still returns the saved contact when the follow-up note fails', async () => {
+    const adapter = fakeAdapter();
+    adapter.addNote = async () => {
+      throw new CrmError('provider_error', 'notes are down');
+    };
+    const svc = createCrmService({ adapter });
+    const r = await svc.upsertContact({ phone, name: 'Asha', attributes: { purpose: 'investment' } });
+    assert.equal(r.created, true);
+    assert.ok(r.contact.id);
+    assert.equal(r.unmappedSavedAsNote, false);
+    assert.equal(r.noteError, 'notes are down');
+  });
+
   it('enforces the permission matrix before calling the provider', async () => {
     const adapter = fakeAdapter();
     const svc = createCrmService({ adapter, settings: { permissions: { contact: ['read'], deal: ['read'], note: [] } } });
