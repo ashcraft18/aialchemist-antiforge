@@ -1,0 +1,12 @@
+# DOMAIN is e.g. 13-233-10-20.sslip.io (Elastic IP with dashes). Caddy gets Let's Encrypt certificates automatically.
+n8n.{$DOMAIN} {
+	reverse_proxy n8n:5678
+}
+
+api.{$DOMAIN} {
+	reverse_proxy api:4000
+}
+
+crm.{$DOMAIN} {
+	reverse_proxy host.docker.internal:3000
+}
