@@ -1,0 +1,32 @@
+{
+  "id": "custom",
+  "label": "Custom business",
+  "description": "A neutral starting point. The business describes its own persona, goals and fields during onboarding.",
+  "persona": "a helpful, professional customer assistant",
+  "terminology": {
+    "customer": "customer",
+    "booking": "appointment",
+    "deal": "enquiry"
+  },
+  "goals": [
+    "Answer questions using only the business's listed information",
+    "Understand what the customer needs",
+    "Book an appointment when the business offers them"
+  ],
+  "lead_fields": [
+    { "key": "requirement", "label": "Requirement", "description": "What the customer needs, in a short phrase" }
+  ],
+  "guardrails": [],
+  "handoff_triggers": ["complaint", "asks for a human"],
+  "booking": { "enabled": false, "duration_minutes": 30, "hours": "" },
+  "stage_messages": {
+    "booked": "Hi {{customer_name}}, your {{booking}} with {{business}} is confirmed."
+  },
+  "sample_knowledge": {
+    "facts": [],
+    "services": [],
+    "hours": "",
+    "address": "",
+    "faqs": []
+  }
+}

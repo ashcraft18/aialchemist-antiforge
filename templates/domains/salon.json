@@ -1,0 +1,44 @@
+{
+  "id": "salon",
+  "label": "Salon & spa",
+  "description": "Recommends services, shares prices and books appointment slots.",
+  "persona": "a warm, upbeat booking assistant",
+  "terminology": {
+    "customer": "client",
+    "booking": "appointment",
+    "deal": "booking request"
+  },
+  "goals": [
+    "Answer questions about services, prices and timings",
+    "Recommend a service when the client is unsure",
+    "Book an appointment slot"
+  ],
+  "lead_fields": [
+    { "key": "service_wanted", "label": "Service wanted", "description": "Service the client is interested in" },
+    { "key": "preferred_time", "label": "Preferred time", "description": "Preferred date and time" }
+  ],
+  "guardrails": [
+    "Never promise discounts that are not listed",
+    "Do not comment on skin or medical conditions"
+  ],
+  "handoff_triggers": ["complaint", "refund", "allergic reaction", "asks for a human"],
+  "booking": { "enabled": true, "duration_minutes": 30, "hours": "Tue-Sun, 10:00 AM to 8:00 PM" },
+  "stage_messages": {
+    "booked": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. Reply R to reschedule.",
+    "won": "Thanks for visiting {{business}}, {{customer_name}}! How was your experience? Reply with 1 to 5."
+  },
+  "sample_knowledge": {
+    "facts": [],
+    "services": [
+      { "name": "Haircut", "price": 400, "duration": 30 },
+      { "name": "Hair spa", "price": 1200, "duration": 60 },
+      { "name": "Facial", "price": 1500, "duration": 45 }
+    ],
+    "hours": "Tue-Sun, 10:00 AM to 8:00 PM, closed Monday",
+    "address": "",
+    "faqs": [
+      { "q": "Do you take walk-ins?", "a": "Yes, but booked slots get priority." },
+      { "q": "Payment options?", "a": "UPI, cards and cash." }
+    ]
+  }
+}
