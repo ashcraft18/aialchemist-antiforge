@@ -1,4 +1,4 @@
-# AI Alchemist – AntiForge
+# AntiForge
 
 A multi-tenant, domain-agnostic AI front desk. Any business picks a domain template (real estate, clinic, salon, coaching, restaurant, custom), connects WhatsApp and a CRM, and an AI agent answers customers, captures leads, books appointments and keeps the CRM pipeline up to date. When a deal moves in the CRM, the customer gets a message. Staff can take over any conversation.
 
