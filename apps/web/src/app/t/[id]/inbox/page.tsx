@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Empty, ErrorNote, StagePill, StatusPill, timeAgo } from "@/components/ui";
 import { api, useApi } from "@/lib/api";
-import type { Conversation, Message } from "@/lib/types";
+import { LANGUAGE_NAMES, type Conversation, type Message } from "@/lib/types";
 
 type Ctx = { contact: { name: string | null; email: string | null; attributes: Record<string, unknown> } | null; deals: { id: string; title: string; stage: string | null; providerStage: string }[] };
 
@@ -52,6 +52,7 @@ export default function Inbox() {
                   <StatusPill status={c.status} />
                   <StagePill stage={c.stage} />
                   <span className="text-[11px] text-muted">{c.channel}</span>
+                  {c.language && <span className="text-[11px] text-muted">· {LANGUAGE_NAMES[c.language] ?? c.language}</span>}
                   {c.lead_score !== null && <span className="ml-auto text-[11px] tabular-nums text-muted">score {c.lead_score}</span>}
                 </div>
               </button>

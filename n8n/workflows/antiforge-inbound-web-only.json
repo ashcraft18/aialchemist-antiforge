@@ -484,7 +484,7 @@
               "id": "5d288ad2-64ad-cc2a-7003-9c116c397be7",
               "name": "output",
               "type": "string",
-              "value": "Sorry, I'm having trouble replying right now. Someone from our team will get back to you shortly."
+              "value": "={{ $('Prepare (API)').item.json.fallback_text || \"Sorry, I'm having trouble replying right now. Someone from our team will get back to you shortly.\" }}"
             }
           ]
         },
@@ -610,6 +610,12 @@
               "type": "string",
               "description": "One of: positive, neutral, negative",
               "required": true
+            },
+            {
+              "name": "language",
+              "type": "string",
+              "description": "Language of the customer's message. One of: en, hi (Hindi in Devanagari), hinglish (Hindi in English letters), mr, ta, te, bn, gu, kn, other. Use unknown if the message is too short to tell, such as ok, yes, a number or a time.",
+              "required": true
             }
           ]
         },
@@ -653,7 +659,7 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ conversation_id: $('Prepare (API)').item.json.conversation_id, intent: String($json.output?.intent ?? '').toLowerCase() || undefined, lead_score: Math.max(0, Math.min(100, Math.round(Number($json.output?.lead_score)))) || undefined, sentiment: ['positive','neutral','negative'].includes(String($json.output?.sentiment).toLowerCase()) ? String($json.output.sentiment).toLowerCase() : undefined }) }}",
+        "jsonBody": "={{ JSON.stringify({ conversation_id: $('Prepare (API)').item.json.conversation_id, intent: String($json.output?.intent ?? '').toLowerCase() || undefined, lead_score: Math.max(0, Math.min(100, Math.round(Number($json.output?.lead_score)))) || undefined, sentiment: ['positive','neutral','negative'].includes(String($json.output?.sentiment).toLowerCase()) ? String($json.output.sentiment).toLowerCase() : undefined, language: ['en','hi','hinglish','mr','ta','te','bn','gu','kn'].includes(String($json.output?.language).toLowerCase()) ? String($json.output.language).toLowerCase() : undefined }) }}",
         "options": {
           "timeout": 20000
         }

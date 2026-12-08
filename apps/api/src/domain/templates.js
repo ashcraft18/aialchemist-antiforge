@@ -2,8 +2,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { z } from 'zod';
 import { CANONICAL_STAGES } from '../crm/model.js';
+import { DEFAULT_LANGUAGE, isLanguage, LANGUAGE_CODES, pickTranslation } from './i18n.js';
 
 const fieldKey = z.string().regex(/^[a-z][a-z0-9_]*$/, 'must be snake_case');
+
+const localizedText = z
+  .record(z.string(), z.string().min(1))
+  .refine((m) => Object.keys(m).every(isLanguage), { message: `language keys must be one of: ${LANGUAGE_CODES.join(', ')}` })
+  .refine((m) => Boolean(m[DEFAULT_LANGUAGE]), { message: `an "${DEFAULT_LANGUAGE}" text is required as the fallback` });
 
 export const knowledgeSchema = z.object({
   facts: z.array(z.string()).default([]),
@@ -47,8 +53,9 @@ export const templateSchema = z.object({
     duration_minutes: z.number().int().positive().default(30),
     hours: z.string().default(''),
   }),
+  // A stage message is one English text, or one text per language ({ en, hi, ta, ... }; `en` required).
   stage_messages: z
-    .record(z.string(), z.string().min(1))
+    .record(z.string(), z.union([z.string().min(1), localizedText]))
     .default({})
     .refine((m) => Object.keys(m).every((k) => CANONICAL_STAGES.includes(k)), {
       message: `stage_messages keys must be canonical stages: ${CANONICAL_STAGES.join(', ')}`,
@@ -111,11 +118,20 @@ export function effectiveTemplate(template, config = {}) {
   };
 }
 
-/** Fills {{placeholders}} in a stage message. Unknown placeholders are removed. */
-export function renderMessage(text, vars) {
+/** The template's message for a canonical stage in the customer's language (English if not translated). */
+export function stageMessage(template, stage, language = DEFAULT_LANGUAGE) {
+  return pickTranslation(template.stage_messages?.[stage], language ?? DEFAULT_LANGUAGE);
+}
+
+/**
+ * Fills {{placeholders}} in a message. Unknown placeholders are removed, and the punctuation an empty
+ * value leaves behind is tidied ("Thanks, {{customer_name}}." with no name → "Thanks.").
+ */
+export function renderMessage(text, vars = {}) {
   return text
     .replace(/\{\{\s*(\w+)\s*\}\}/g, (_, k) => (vars[k] ?? '').toString())
-    .replace(/\s+([,.!?])/g, '$1')
+    .replace(/\s+([,.!?।])/g, '$1')
+    .replace(/,([.!?।])/g, '$1')
     .replace(/\s{2,}/g, ' ')
     .trim();
 }

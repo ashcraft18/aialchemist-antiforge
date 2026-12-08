@@ -1,3 +1,4 @@
+import { LANGUAGES } from './i18n.js';
 import { effectiveTemplate } from './templates.js';
 
 /**
@@ -77,7 +78,9 @@ export function buildSystemPrompt({ tenant, template, now = new Date(), channel,
 
     `LIVE CONTEXT
 Current date and time: ${formatNow(now, tenant.timezone)} (${tenant.timezone})
-${contactLine}${customer.name ? `\nName shown on their profile: ${customer.name}` : ''}`,
+${contactLine}${customer.name ? `\nName shown on their profile: ${customer.name}` : ''}${
+      LANGUAGES[customer.language] ? `\nLanguage the ${terms.customer} uses: ${LANGUAGES[customer.language]}. Reply in it unless they switch.` : ''
+    }`,
 
     `WHAT THE CRM ALREADY KNOWS
 ${formatCrmContext(crmContext, terms)}

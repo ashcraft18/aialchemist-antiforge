@@ -4,7 +4,8 @@ import { normalizeInbound } from '../channels/normalize.js';
 import { CANONICAL_STAGES, CrmError } from '../crm/model.js';
 import { normalizePhone } from '../domain/phone.js';
 import { buildSystemPrompt } from '../domain/prompt.js';
-import { effectiveTemplate, renderMessage } from '../domain/templates.js';
+import { DEFAULT_LANGUAGE, isLanguage, matchKeyword, resolveLanguage, systemMessage } from '../domain/i18n.js';
+import { effectiveTemplate, renderMessage, stageMessage } from '../domain/templates.js';
 import { notFound, validate } from '../http/errors.js';
 
 /** Agent tool arguments (what the model fills in). */
@@ -33,9 +34,9 @@ export const insightsSchema = z.object({
   intent: z.string().trim().max(40).optional(),
   lead_score: z.coerce.number().int().min(0).max(100).optional(),
   sentiment: z.enum(['positive', 'neutral', 'negative']).optional(),
+  // Language the customer wrote in, as the insights model saw it. Unknown values ("other", "unknown") are ignored.
+  language: z.string().trim().toLowerCase().max(20).optional(),
 });
-
-const KEYWORDS = { stop: ['stop', 'unsubscribe'], start: ['start'], resume: ['resume'] };
 
 /** Strips formatting the model sometimes adds despite instructions; WhatsApp shows it literally. */
 export function cleanReply(text) {
@@ -206,20 +207,29 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
       const { is_new: isNew, ...conversation } = rows[0];
       if (!isNew) return { action: 'skip', reason: 'duplicate', conversation_id: conversation.id };
 
-      const keyword = msg.text.trim().toLowerCase();
-      if (KEYWORDS.stop.includes(keyword)) {
+      // Remember the customer's language, so automatic messages (and later CRM updates) use it.
+      const keyword = matchKeyword(msg.text, conversation.language);
+      const language = keyword?.language ?? resolveLanguage(conversation.language, msg.text);
+      if (language && language !== conversation.language) {
+        await setConversation(conversation.id, { language });
+        conversation.language = language;
+      }
+      const lang = conversation.language ?? DEFAULT_LANGUAGE;
+      const say = (key) => renderMessage(systemMessage(key, lang), { business: tenant.name });
+
+      if (keyword?.kind === 'stop') {
         await setConversation(conversation.id, { status: 'opted_out' });
-        await audit(tenant.id, 'customer', 'conversation.opt_out');
-        return autoReply(tenant, conversation, `You're unsubscribed and won't get more messages from ${tenant.name}. Send START if you want to talk to us again.`);
+        await audit(tenant.id, 'customer', 'conversation.opt_out', { language: lang });
+        return autoReply(tenant, conversation, say('opt_out'));
       }
       if (conversation.status === 'opted_out') {
-        if (!KEYWORDS.start.includes(keyword)) return { action: 'skip', reason: 'opted_out', conversation_id: conversation.id };
+        if (keyword?.kind !== 'start') return { action: 'skip', reason: 'opted_out', conversation_id: conversation.id };
         await setConversation(conversation.id, { status: 'bot' });
-        await audit(tenant.id, 'customer', 'conversation.opt_in');
-        return autoReply(tenant, conversation, `Welcome back to ${tenant.name}! How can we help you today?`);
+        await audit(tenant.id, 'customer', 'conversation.opt_in', { language: lang });
+        return autoReply(tenant, conversation, say('opt_in'));
       }
       if (conversation.status === 'human') {
-        if (!KEYWORDS.resume.includes(keyword)) return { action: 'skip', reason: 'human_mode', conversation_id: conversation.id };
+        if (keyword?.kind !== 'resume') return { action: 'skip', reason: 'human_mode', conversation_id: conversation.id };
         await setConversation(conversation.id, { status: 'bot' }); // baseline compatibility: "resume" re-enables the bot
       }
 
@@ -245,12 +255,15 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
         session_id: `${tenant.id}:${conversation.channel}:${conversation.customer_id}`,
         channel: conversation.channel,
         text: msg.text,
+        language: lang,
+        // Sent by n8n if the AI agent fails, so it must be ready before the agent runs.
+        fallback_text: say('fallback'),
         system_prompt: buildSystemPrompt({
           tenant,
           template,
           now: now(),
           channel: conversation.channel,
-          customer: { id: conversation.customer_id, name: conversation.customer_name },
+          customer: { id: conversation.customer_id, name: conversation.customer_name, language: conversation.language },
           crmContext,
           calendarConnected,
         }),
@@ -297,12 +310,13 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
     },
 
     async insights(input) {
-      const { conversation_id: id, intent, lead_score: leadScore, sentiment } = input;
+      const { conversation_id: id, intent, lead_score: leadScore, sentiment, language } = input;
       const { conversation, tenant } = await loadConversation(id);
       const fields = {};
       if (intent) fields.last_intent = intent.toLowerCase();
       if (leadScore !== undefined) fields.lead_score = leadScore;
       if (sentiment) fields.sentiment = sentiment;
+      if (isLanguage(language) && language !== conversation.language) fields.language = language;
       if (Object.keys(fields).length) await setConversation(id, fields);
 
       // Push to the CRM only for attributes the tenant mapped to CRM fields (no note spam).
@@ -344,7 +358,7 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
       await audit(tenantId, 'webhook', 'conversation.stage_changed', { from: conversation.stage, to: event.stage, provider: svc.provider });
 
       const template = effectiveTemplate(templates.get(tenant.template_id), tenant.config);
-      const text = template.stage_messages[event.stage];
+      const text = stageMessage(template, event.stage, conversation.language);
       if (!text || conversation.status === 'opted_out') return { handled: true, stage: event.stage, notified: false };
       const message = renderMessage(text, {
         business: tenant.name,

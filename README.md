@@ -27,6 +27,17 @@ CRM webhook (deal stage changed) ─► API ─► n8n ─► WhatsApp message t
 
 n8n only orchestrates (triggers, agent, memory, calendar, WhatsApp). Tenancy, business rules, prompts and all CRM access live in the API, where they are unit-tested.
 
+## Languages
+
+The AI agent replies in whatever language the customer writes. Around it, AntiForge supports English, Hindi, Hinglish, Marathi, Tamil, Telugu, Bengali, Gujarati and Kannada:
+
+- **Detection.** Each customer's language is worked out from their messages (the script they write in, plus common Hindi words in English letters) and stored on the conversation. The AI insights step corrects it when the customer switches. Short replies such as "ok" or "12" keep the known language.
+- **Automatic messages** (opt-out, welcome back, the fallback when the AI fails) and **CRM stage messages** ("your appointment is confirmed") are sent in the customer's language. Anything not translated falls back to English.
+- **Keywords.** STOP and START work in every supported language (e.g. "बंद करो", "நிறுத்து", "shuru").
+- Staff see each customer's language in the inbox.
+
+Translations live in `apps/api/src/domain/i18n.js` and in each template's `stage_messages` (`{ "en": "...", "hi": "...", ... }`; a plain string still works and means English only). They were written for the MVP: have a native speaker review them before production.
+
 ## Repository layout
 
 ```
@@ -73,9 +84,9 @@ Without a Gemini key everything runs, but the agent cannot answer: you will see 
 
 ```bash
 cd apps/api
-npm run test:unit                                   # 51 unit + contract tests, no database needed
+npm run test:unit                                   # 62 unit + contract tests, no database needed
 docker run -d --name af-test-pg -p 5434:5432 -e POSTGRES_USER=antiforge -e POSTGRES_PASSWORD=antiforge -e POSTGRES_DB=antiforge_test postgres:17
-TEST_DATABASE_URL=postgres://antiforge:antiforge@localhost:5434/antiforge_test npm test   # all 82 tests
+TEST_DATABASE_URL=postgres://antiforge:antiforge@localhost:5434/antiforge_test npm test   # all 100 tests
 npm run lint
 
 cd ../web && npm run lint && API_URL=http://localhost:4000 npm run build

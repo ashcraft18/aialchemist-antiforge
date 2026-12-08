@@ -20,7 +20,17 @@
   "handoff_triggers": ["complaint", "asks for a human"],
   "booking": { "enabled": false, "duration_minutes": 30, "hours": "" },
   "stage_messages": {
-    "booked": "Hi {{customer_name}}, your {{booking}} with {{business}} is confirmed."
+    "booked": {
+      "en": "Hi {{customer_name}}, your {{booking}} with {{business}} is confirmed.",
+      "hinglish": "Hi {{customer_name}}, {{business}} ke saath aapka {{booking}} confirm ho gaya hai.",
+      "hi": "नमस्ते {{customer_name}}, {{business}} के साथ आपकी बुकिंग कन्फर्म हो गई है।",
+      "mr": "नमस्कार {{customer_name}}, {{business}} सोबत तुमचे बुकिंग निश्चित झाले आहे.",
+      "ta": "வணக்கம் {{customer_name}}, {{business}} உடனான உங்கள் முன்பதிவு உறுதி செய்யப்பட்டது.",
+      "te": "నమస్తే {{customer_name}}, {{business}}తో మీ బుకింగ్ ఖరారైంది.",
+      "bn": "নমস্কার {{customer_name}}, {{business}}-এর সাথে আপনার বুকিং নিশ্চিত হয়েছে।",
+      "gu": "નમસ્તે {{customer_name}}, {{business}} સાથે તમારું બુકિંગ કન્ફર્મ થઈ ગયું છે.",
+      "kn": "ನಮಸ್ಕಾರ {{customer_name}}, {{business}} ಜೊತೆಗಿನ ನಿಮ್ಮ ಬುಕಿಂಗ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ."
+    }
   },
   "sample_knowledge": {
     "facts": [],
