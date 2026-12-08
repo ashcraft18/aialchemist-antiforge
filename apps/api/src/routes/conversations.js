@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
 import { z } from 'zod';
-import { assertTenantAccess, requirePermission } from '../security/auth.js';
+import { assertTenantAccess, requirePermission, tenantIdParam } from '../security/auth.js';
 import { conflict, notFound, validate } from '../http/errors.js';
 
 const listQuery = z.object({
@@ -17,6 +17,7 @@ const chatInput = z.object({
 
 export function conversationRoutes({ db, tenantService, messaging, n8n }) {
   const r = Router();
+  r.param('id', tenantIdParam);
 
   async function loadConversation(req) {
     if (!z.string().uuid().safeParse(req.params.cid).success) throw notFound('Conversation');

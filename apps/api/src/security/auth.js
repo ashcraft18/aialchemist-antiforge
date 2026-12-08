@@ -62,3 +62,19 @@ export function requirePermission(permission) {
 export function assertTenantAccess(principal, tenantId) {
   if (principal.tenantId && principal.tenantId !== tenantId) throw notFound('Tenant');
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Router param handler for `:id` (tenant id): malformed ids are reported as not found
+ * (instead of reaching Postgres as an invalid uuid), then tenant isolation is enforced.
+ */
+export function tenantIdParam(req, _res, next, id) {
+  if (!UUID.test(id)) return next(notFound('Tenant'));
+  try {
+    assertTenantAccess(req.principal, id);
+    return next();
+  } catch (err) {
+    return next(err);
+  }
+}

@@ -32,9 +32,9 @@ function fakeAdapter() {
       contacts.set(c.id, c);
       return c;
     }),
-    updateContact: rec('updateContact', (id, { name, email, fields }) => {
+    updateContact: rec('updateContact', (id, { name, email, phone: p, fields }) => {
       const c = contacts.get(id);
-      Object.assign(c, name ? { name } : {}, email ? { email } : {});
+      Object.assign(c, name ? { name } : {}, email ? { email } : {}, p ? { phone: p.e164Digits } : {});
       Object.assign(c.fields, fields);
       return c;
     }),
@@ -69,6 +69,21 @@ describe('CRM service', () => {
     assert.equal(second.created, false);
     assert.equal(second.contact.id, first.contact.id);
     assert.equal(adapter.contacts.size, 1);
+  });
+
+  it('adds a phone to a phoneless contact, but never takes one owned by another contact', async () => {
+    const adapter = fakeAdapter();
+    const svc = createCrmService({ adapter });
+    const web = await svc.upsertContact({ name: 'Ravi' });
+    assert.equal(web.contact.phone, null);
+
+    const withPhone = await svc.upsertContact({ contactId: web.contact.id, phone });
+    assert.equal(withPhone.created, false);
+    assert.equal(adapter.contacts.get(web.contact.id).phone, phone.e164Digits);
+
+    const other = await svc.upsertContact({ name: 'Meera' });
+    await svc.upsertContact({ contactId: other.contact.id, phone });
+    assert.equal(adapter.contacts.get(other.contact.id).phone, undefined);
   });
 
   it('keeps unmapped attributes by saving them as a note', async () => {

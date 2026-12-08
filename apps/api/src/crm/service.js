@@ -105,7 +105,14 @@ export function createCrmService({ adapter, settings = {} }) {
         const changes = { fields: mapped };
         if (name && name !== existing.name) changes.name = name;
         if (email && email !== existing.email) changes.email = email;
-        contact = changes.name || changes.email || Object.keys(mapped).length ? await adapter.updateContact(existing.id, changes) : existing;
+        // A web visitor's contact is often created before they share a phone number: fill it in later,
+        // unless that number already belongs to another contact (never move or overwrite a phone).
+        if (phone && !existing.phone) {
+          const owner = await adapter.findContactByPhone(phone, { fields: providerFields });
+          if (!owner || String(owner.id) === String(existing.id)) changes.phone = phone;
+        }
+        contact =
+          changes.name || changes.email || changes.phone || Object.keys(mapped).length ? await adapter.updateContact(existing.id, changes) : existing;
       } else {
         check('contact', 'create');
         contact = await adapter.createContact({ name, email, phone, fields: mapped });
