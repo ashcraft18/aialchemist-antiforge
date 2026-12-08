@@ -248,6 +248,53 @@ describe('AntiForge API (integration, real Postgres)', { skip }, () => {
       assert.equal(start.body.action, 'auto_reply');
       assert.equal((await inbound(salon.tenant, 'hi again', { from })).body.action, 'reply');
     });
+
+    it('handles STOP and START in Hindi, answering in Hindi', async () => {
+      const from = '919833333333';
+      const stop = await inbound(salon.tenant, 'बंद करो', { from });
+      assert.equal(stop.body.action, 'auto_reply');
+      assert.match(stop.body.text, /अनसब्सक्राइब/);
+      assert.match(stop.body.text, /Glow Studio/);
+      assert.equal((await inbound(salon.tenant, 'hi', { from })).body.reason, 'opted_out');
+      const start = await inbound(salon.tenant, 'शुरू', { from });
+      assert.equal(start.body.action, 'auto_reply');
+      assert.equal(start.body.text, 'Glow Studio में आपका फिर से स्वागत है! आज हम आपकी क्या मदद कर सकते हैं?');
+    });
+  });
+
+  describe('multi-language', () => {
+    it('detects and remembers the customer’s language, and prepares a fallback in it', async () => {
+      const from = '919866666666';
+      const first = await inbound(salon.tenant, 'சனிக்கிழமை ஹேர்கட் ஸ்லாட் இருக்கா?', { from });
+      assert.equal(first.body.action, 'reply');
+      assert.equal(first.body.language, 'ta');
+      assert.match(first.body.system_prompt, /uses: Tamil/);
+      assert.match(first.body.fallback_text, /^மன்னிக்கவும்/);
+
+      // A short reply in English letters keeps Tamil
+      const second = await inbound(salon.tenant, 'ok', { from });
+      assert.equal(second.body.language, 'ta');
+      const { rows } = await h.db.query('SELECT language FROM conversations WHERE id = $1', [first.body.conversation_id]);
+      assert.equal(rows[0].language, 'ta');
+    });
+
+    it('starts English customers in English and spots Hinglish', async () => {
+      const en = await inbound(salon.tenant, 'How much is a haircut?', { from: '919877777777' });
+      assert.equal(en.body.language, 'en');
+      assert.match(en.body.fallback_text, /^Sorry/);
+      const hinglish = await inbound(salon.tenant, 'Saturday ko haircut ka slot hai?', { from: '919888888888' });
+      assert.equal(hinglish.body.language, 'hinglish');
+      assert.match(hinglish.body.system_prompt, /uses: Hinglish/);
+    });
+
+    it('lets the insights step correct the language, ignoring unknown codes', async () => {
+      const conv = (await inbound(salon.tenant, 'hello there', { from: '919899999999' })).body.conversation_id;
+      const set = await h.call('POST', '/v1/agent/insights', { key: service, body: { conversation_id: conv, language: 'GU' } });
+      assert.equal(set.status, 200);
+      await h.call('POST', '/v1/agent/insights', { key: service, body: { conversation_id: conv, language: 'other' } });
+      const { rows } = await h.db.query('SELECT language FROM conversations WHERE id = $1', [conv]);
+      assert.equal(rows[0].language, 'gu');
+    });
   });
 
   describe('CRM permissions', () => {
@@ -320,6 +367,21 @@ describe('AntiForge API (integration, real Postgres)', { skip }, () => {
       assert.equal(other.body.reason, 'ignored_event');
     });
 
+    it('sends the stage message in the customer’s language', async () => {
+      const conv = (await inbound(clinic.tenant, 'வணக்கம், ஞாயிறு அன்று டாக்டர் இருக்கிறாரா?', { from: '919855555555', name: 'Kavya' })).body;
+      assert.equal(conv.language, 'ta');
+      await h.db.query(`UPDATE conversations SET crm_deal_id = 'opp-88', stage = 'qualified' WHERE id = $1`, [conv.conversation_id]);
+      const { webhook_url: url } = (await h.call('GET', `/v1/tenants/${clinic.tenant.id}/crm`, { key: clinic.admin_key })).body;
+
+      h.n8nCalls.length = 0;
+      const r = await h.call('POST', new URL(url).pathname, { body: { eventName: 'opportunity.updated', record: { id: 'opp-88', stage: 'MEETING' } } });
+      assert.equal(r.body.notified, true);
+      assert.equal(
+        h.n8nCalls[0].body.text,
+        'வணக்கம் Kavya, Sunrise Clinic-இல் உங்கள் சந்திப்பு உறுதி செய்யப்பட்டது. தயவுசெய்து 10 நிமிடங்கள் முன்னதாக வாருங்கள்.',
+      );
+    });
+
     it('rejects webhooks with a wrong token', async () => {
       const r = await h.call('POST', `/v1/webhooks/crm/${clinic.tenant.id}/wrong-token`, { body: {} });
       assert.equal(r.status, 404);
@@ -348,6 +410,31 @@ describe('AntiForge API (integration, real Postgres)', { skip }, () => {
         ['customer', 'Are you open Monday?'],
         ['bot', 'We are closed on Mondays.'],
       ]);
+    });
+
+    it('saves a phone number the visitor shares after their contact was created', async () => {
+      const shop = (await h.call('POST', '/v1/tenants', { key: BOOTSTRAP, body: { name: 'Web Only Studio', template_id: 'salon' } })).body;
+      const r = await h.call('POST', '/v1/agent/inbound', {
+        key: service,
+        body: { source: 'web', payload: { tenant_id: shop.tenant.id, session_id: 'sess-phone-001', text: 'Hi, I am Ravi', message_id: 'web-phone-1' } },
+      });
+      const cid = r.body.conversation_id;
+      const named = await tool('crm_upsert_contact', cid, { name: 'Ravi' });
+      assert.equal(named.body.created, true);
+      const phoned = await tool('crm_upsert_contact', cid, { phone: '98765 11111' });
+      assert.equal(phoned.body.created, false);
+      const { rows } = await h.db.query('SELECT name, phone FROM crm_native_contacts WHERE id = $1', [named.body.contact_id]);
+      assert.deepEqual(rows[0], { name: 'Ravi', phone: '919876511111' });
+    });
+  });
+
+  describe('malformed ids', () => {
+    it('answers 404, not 500, for tenant ids that are not uuids', async () => {
+      for (const path of ['conversations', 'stats', 'api-keys', 'chat/sess-12345678', 'crm/lookup?phone=9876543210']) {
+        const r = await h.call('GET', `/v1/tenants/not-a-uuid/${path}`, { key: BOOTSTRAP });
+        assert.equal(r.status, 404, path);
+      }
+      assert.equal((await h.call('DELETE', '/v1/tenants/not-a-uuid/api-keys/x', { key: BOOTSTRAP })).status, 404);
     });
   });
 });

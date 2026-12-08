@@ -74,12 +74,12 @@ export function createNativeAdapter({ db, tenantId }) {
       return contactRow(rows[0]);
     },
 
-    async updateContact(id, { name, email, fields = {} }) {
+    async updateContact(id, { name, email, phone, fields = {} }) {
       const row = await one(
         `UPDATE crm_native_contacts SET name = COALESCE($3, name), email = COALESCE($4, email),
-           fields = fields || $5, updated_at = now()
+           phone = COALESCE(phone, $6), fields = fields || $5, updated_at = now()
          WHERE tenant_id = $1 AND id::text = $2 RETURNING *`,
-        [tenantId, String(id), name ?? null, email ?? null, fields],
+        [tenantId, String(id), name ?? null, email ?? null, fields, phone?.e164Digits ?? null],
         'Contact',
       );
       return contactRow(row);

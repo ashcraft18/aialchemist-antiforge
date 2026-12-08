@@ -24,8 +24,28 @@
   "handoff_triggers": ["complaint", "refund", "allergic reaction", "asks for a human"],
   "booking": { "enabled": true, "duration_minutes": 30, "hours": "Tue-Sun, 10:00 AM to 8:00 PM" },
   "stage_messages": {
-    "booked": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. Reply R to reschedule.",
-    "won": "Thanks for visiting {{business}}, {{customer_name}}! How was your experience? Reply with 1 to 5."
+    "booked": {
+      "en": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. Reply R to reschedule.",
+      "hinglish": "Hi {{customer_name}}, {{business}} mein aapka {{booking}} confirm ho gaya hai. Reschedule karne ke liye R reply kijiye.",
+      "hi": "नमस्ते {{customer_name}}, {{business}} में आपका अपॉइंटमेंट कन्फर्म हो गया है। समय बदलने के लिए R लिखकर भेजें।",
+      "mr": "नमस्कार {{customer_name}}, {{business}} येथे तुमची अपॉइंटमेंट निश्चित झाली आहे. वेळ बदलण्यासाठी R पाठवा.",
+      "ta": "வணக்கம் {{customer_name}}, {{business}}-இல் உங்கள் அப்பாயின்ட்மென்ட் உறுதி செய்யப்பட்டது. நேரத்தை மாற்ற R என்று பதில் அனுப்புங்கள்.",
+      "te": "నమస్తే {{customer_name}}, {{business}}లో మీ అపాయింట్‌మెంట్ ఖరారైంది. సమయం మార్చడానికి R అని రిప్లై చేయండి.",
+      "bn": "নমস্কার {{customer_name}}, {{business}}-এ আপনার অ্যাপয়েন্টমেন্ট নিশ্চিত হয়েছে। সময় বদলাতে R লিখে উত্তর দিন।",
+      "gu": "નમસ્તે {{customer_name}}, {{business}} માં તમારી એપોઇન્ટમેન્ટ કન્ફર્મ થઈ ગઈ છે. સમય બદલવા માટે R લખીને જવાબ આપો.",
+      "kn": "ನಮಸ್ಕಾರ {{customer_name}}, {{business}} ನಲ್ಲಿ ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ಸಮಯ ಬದಲಾಯಿಸಲು R ಎಂದು ಉತ್ತರಿಸಿ."
+    },
+    "won": {
+      "en": "Thanks for visiting {{business}}, {{customer_name}}! How was your experience? Reply with 1 to 5.",
+      "hinglish": "{{business}} aane ke liye shukriya, {{customer_name}}! Aapka experience kaisa raha? 1 se 5 mein reply kijiye.",
+      "hi": "{{business}} आने के लिए धन्यवाद, {{customer_name}}! आपका अनुभव कैसा रहा? 1 से 5 तक की रेटिंग भेजें।",
+      "mr": "{{business}} ला भेट दिल्याबद्दल धन्यवाद, {{customer_name}}! तुमचा अनुभव कसा होता? 1 ते 5 पैकी रेटिंग पाठवा.",
+      "ta": "{{business}}-க்கு வந்ததற்கு நன்றி, {{customer_name}}! உங்கள் அனுபவம் எப்படி இருந்தது? 1 முதல் 5 வரை மதிப்பீடு அனுப்புங்கள்.",
+      "te": "{{business}}ని సందర్శించినందుకు ధన్యవాదాలు, {{customer_name}}! మీ అనుభవం ఎలా ఉంది? 1 నుండి 5 వరకు రేటింగ్ పంపండి.",
+      "bn": "{{business}}-এ আসার জন্য ধন্যবাদ, {{customer_name}}! আপনার অভিজ্ঞতা কেমন ছিল? 1 থেকে 5-এর মধ্যে রেটিং পাঠান।",
+      "gu": "{{business}} ની મુલાકાત લેવા બદલ આભાર, {{customer_name}}! તમારો અનુભવ કેવો રહ્યો? 1 થી 5 માં રેટિંગ મોકલો.",
+      "kn": "{{business}} ಗೆ ಭೇಟಿ ನೀಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು, {{customer_name}}! ನಿಮ್ಮ ಅನುಭವ ಹೇಗಿತ್ತು? 1 ರಿಂದ 5 ರೊಳಗೆ ರೇಟಿಂಗ್ ಕಳುಹಿಸಿ."
+    }
   },
   "sample_knowledge": {
     "facts": [],

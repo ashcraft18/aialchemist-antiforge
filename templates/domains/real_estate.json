@@ -26,9 +26,39 @@
   "handoff_triggers": ["asks for a human or a call back", "wants to negotiate the price", "complaint"],
   "booking": { "enabled": true, "duration_minutes": 60, "hours": "every day, 10:00 AM to 7:00 PM" },
   "stage_messages": {
-    "booked": "Hi {{customer_name}}, your {{booking}} with {{business}} is confirmed. Reply here if you need to reschedule.",
-    "won": "Congratulations {{customer_name}}, and thank you for choosing {{business}}! Our team will share the next steps with you.",
-    "lost": "Thanks for considering {{business}}, {{customer_name}}. If anything changes, just message us here."
+    "booked": {
+      "en": "Hi {{customer_name}}, your {{booking}} with {{business}} is confirmed. Reply here if you need to reschedule.",
+      "hinglish": "Hi {{customer_name}}, {{business}} ke saath aapka {{booking}} confirm ho gaya hai. Reschedule karna ho to yahin reply kijiye.",
+      "hi": "नमस्ते {{customer_name}}, {{business}} के साथ आपकी साइट विज़िट कन्फर्म हो गई है। समय बदलना हो तो यहीं जवाब दें।",
+      "mr": "नमस्कार {{customer_name}}, {{business}} सोबत तुमची साइट व्हिजिट निश्चित झाली आहे. वेळ बदलायची असल्यास इथेच उत्तर द्या.",
+      "ta": "வணக்கம் {{customer_name}}, {{business}} உடனான உங்கள் சைட் விசிட் உறுதி செய்யப்பட்டது. நேரத்தை மாற்ற வேண்டுமெனில் இங்கே பதில் அனுப்புங்கள்.",
+      "te": "నమస్తే {{customer_name}}, {{business}}తో మీ సైట్ విజిట్ ఖరారైంది. సమయం మార్చాలంటే ఇక్కడే రిప్లై చేయండి.",
+      "bn": "নমস্কার {{customer_name}}, {{business}}-এর সাথে আপনার সাইট ভিজিট নিশ্চিত হয়েছে। সময় বদলাতে চাইলে এখানেই উত্তর দিন।",
+      "gu": "નમસ્તે {{customer_name}}, {{business}} સાથે તમારી સાઇટ વિઝિટ કન્ફર્મ થઈ ગઈ છે. સમય બદલવો હોય તો અહીં જ જવાબ આપો.",
+      "kn": "ನಮಸ್ಕಾರ {{customer_name}}, {{business}} ಜೊತೆಗಿನ ನಿಮ್ಮ ಸೈಟ್ ಭೇಟಿ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ಸಮಯ ಬದಲಾಯಿಸಬೇಕಿದ್ದರೆ ಇಲ್ಲಿಯೇ ಉತ್ತರಿಸಿ."
+    },
+    "won": {
+      "en": "Congratulations {{customer_name}}, and thank you for choosing {{business}}! Our team will share the next steps with you.",
+      "hinglish": "Badhaai ho {{customer_name}}, aur {{business}} ko chunne ke liye shukriya! Hamari team aapko aage ke steps batayegi.",
+      "hi": "बधाई हो {{customer_name}}, और {{business}} को चुनने के लिए धन्यवाद! हमारी टीम आपको आगे के कदम बताएगी।",
+      "mr": "अभिनंदन {{customer_name}}, आणि {{business}} निवडल्याबद्दल धन्यवाद! आमची टीम तुम्हाला पुढील पायऱ्या सांगेल.",
+      "ta": "வாழ்த்துகள் {{customer_name}}, {{business}}-ஐத் தேர்ந்தெடுத்ததற்கு நன்றி! அடுத்த படிகளை எங்கள் குழு உங்களுடன் பகிரும்.",
+      "te": "అభినందనలు {{customer_name}}, {{business}}ని ఎంచుకున్నందుకు ధన్యవాదాలు! తదుపరి దశలను మా బృందం మీకు తెలియజేస్తుంది.",
+      "bn": "অভিনন্দন {{customer_name}}, এবং {{business}} বেছে নেওয়ার জন্য ধন্যবাদ! আমাদের টিম আপনাকে পরবর্তী ধাপগুলো জানাবে।",
+      "gu": "અભિનંદન {{customer_name}}, અને {{business}} પસંદ કરવા બદલ આભાર! અમારી ટીમ તમને આગળના પગલાં જણાવશે.",
+      "kn": "ಅಭಿನಂದನೆಗಳು {{customer_name}}, {{business}} ಅನ್ನು ಆಯ್ಕೆ ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು! ಮುಂದಿನ ಹಂತಗಳನ್ನು ನಮ್ಮ ತಂಡ ನಿಮಗೆ ತಿಳಿಸುತ್ತದೆ."
+    },
+    "lost": {
+      "en": "Thanks for considering {{business}}, {{customer_name}}. If anything changes, just message us here.",
+      "hinglish": "{{business}} ke baare mein sochne ke liye shukriya, {{customer_name}}. Kuch bhi badle to yahin message kijiye.",
+      "hi": "{{business}} पर विचार करने के लिए धन्यवाद, {{customer_name}}। अगर कुछ बदले तो यहीं मैसेज करें।",
+      "mr": "{{business}} चा विचार केल्याबद्दल धन्यवाद, {{customer_name}}. काही बदलल्यास इथेच मेसेज करा.",
+      "ta": "{{business}}-ஐப் பரிசீலித்ததற்கு நன்றி, {{customer_name}}. ஏதேனும் மாறினால், இங்கே எங்களுக்கு மெசேஜ் அனுப்புங்கள்.",
+      "te": "{{business}}ని పరిశీలించినందుకు ధన్యవాదాలు, {{customer_name}}. ఏమైనా మారితే, ఇక్కడే మాకు మెసేజ్ చేయండి.",
+      "bn": "{{business}} বিবেচনা করার জন্য ধন্যবাদ, {{customer_name}}। কিছু বদলালে এখানেই আমাদের মেসেজ করুন।",
+      "gu": "{{business}} વિશે વિચારવા બદલ આભાર, {{customer_name}}. કંઈ બદલાય તો અહીં જ મેસેજ કરજો.",
+      "kn": "{{business}} ಅನ್ನು ಪರಿಗಣಿಸಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು, {{customer_name}}. ಏನಾದರೂ ಬದಲಾದರೆ, ಇಲ್ಲಿಯೇ ನಮಗೆ ಮೆಸೇಜ್ ಮಾಡಿ."
+    }
   },
   "sample_knowledge": {
     "facts": [

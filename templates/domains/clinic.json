@@ -26,8 +26,28 @@
   "handoff_triggers": ["medical emergency", "complaint", "billing dispute", "asks for a human"],
   "booking": { "enabled": true, "duration_minutes": 20, "hours": "Mon-Sat, 9:00 AM to 8:00 PM" },
   "stage_messages": {
-    "booked": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. Please arrive 10 minutes early.",
-    "won": "Thank you for visiting {{business}}, {{customer_name}}. Wishing you good health!"
+    "booked": {
+      "en": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. Please arrive 10 minutes early.",
+      "hinglish": "Hi {{customer_name}}, {{business}} mein aapka {{booking}} confirm ho gaya hai. Please 10 minute pehle aa jaiye.",
+      "hi": "नमस्ते {{customer_name}}, {{business}} में आपका अपॉइंटमेंट कन्फर्म हो गया है। कृपया 10 मिनट पहले पहुँचें।",
+      "mr": "नमस्कार {{customer_name}}, {{business}} येथे तुमची अपॉइंटमेंट निश्चित झाली आहे. कृपया 10 मिनिटे आधी या.",
+      "ta": "வணக்கம் {{customer_name}}, {{business}}-இல் உங்கள் சந்திப்பு உறுதி செய்யப்பட்டது. தயவுசெய்து 10 நிமிடங்கள் முன்னதாக வாருங்கள்.",
+      "te": "నమస్తే {{customer_name}}, {{business}}లో మీ అపాయింట్‌మెంట్ ఖరారైంది. దయచేసి 10 నిమిషాలు ముందుగా రండి.",
+      "bn": "নমস্কার {{customer_name}}, {{business}}-এ আপনার অ্যাপয়েন্টমেন্ট নিশ্চিত হয়েছে। অনুগ্রহ করে 10 মিনিট আগে আসুন।",
+      "gu": "નમસ્તે {{customer_name}}, {{business}} માં તમારી એપોઇન્ટમેન્ટ કન્ફર્મ થઈ ગઈ છે. કૃપા કરીને 10 મિનિટ વહેલા આવજો.",
+      "kn": "ನಮಸ್ಕಾರ {{customer_name}}, {{business}} ನಲ್ಲಿ ನಿಮ್ಮ ಅಪಾಯಿಂಟ್‌ಮೆಂಟ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ದಯವಿಟ್ಟು 10 ನಿಮಿಷ ಮುಂಚಿತವಾಗಿ ಬನ್ನಿ."
+    },
+    "won": {
+      "en": "Thank you for visiting {{business}}, {{customer_name}}. Wishing you good health!",
+      "hinglish": "{{business}} aane ke liye shukriya, {{customer_name}}. Aapki achhi sehat ki kaamna karte hain!",
+      "hi": "{{business}} आने के लिए धन्यवाद, {{customer_name}}। आपके अच्छे स्वास्थ्य की कामना करते हैं!",
+      "mr": "{{business}} ला भेट दिल्याबद्दल धन्यवाद, {{customer_name}}. तुमच्या उत्तम आरोग्यासाठी शुभेच्छा!",
+      "ta": "{{business}}-க்கு வந்ததற்கு நன்றி, {{customer_name}}. நீங்கள் நல்ல ஆரோக்கியத்துடன் இருக்க வாழ்த்துகிறோம்!",
+      "te": "{{business}}ని సందర్శించినందుకు ధన్యవాదాలు, {{customer_name}}. మీకు మంచి ఆరోగ్యం కలగాలని కోరుకుంటున్నాము!",
+      "bn": "{{business}}-এ আসার জন্য ধন্যবাদ, {{customer_name}}। আপনার সুস্বাস্থ্য কামনা করি!",
+      "gu": "{{business}} ની મુલાકાત લેવા બદલ આભાર, {{customer_name}}. તમારા સારા સ્વાસ્થ્યની શુભેચ્છા!",
+      "kn": "{{business}} ಗೆ ಭೇಟಿ ನೀಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು, {{customer_name}}. ನಿಮಗೆ ಉತ್ತಮ ಆರೋಗ್ಯ ಹಾರೈಸುತ್ತೇವೆ!"
+    }
   },
   "sample_knowledge": {
     "facts": ["General physician and paediatrician available"],

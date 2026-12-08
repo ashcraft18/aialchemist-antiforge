@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
-import { assertTenantAccess, generateApiKey, hashApiKey, requirePermission } from '../security/auth.js';
+import { generateApiKey, hashApiKey, requirePermission, tenantIdParam } from '../security/auth.js';
 import { PROVIDERS } from '../crm/registry.js';
 import { connectionSettingsSchema } from '../services/crmConnections.js';
 import { tenantInputSchema, tenantUpdateSchema } from '../services/tenants.js';
@@ -33,14 +33,7 @@ export function tenantRoutes({ db, tenantService, crmConnections, templates, con
   const r = Router();
 
   // Every route below with :id enforces tenant isolation before doing anything else.
-  r.param('id', (req, _res, next, id) => {
-    try {
-      assertTenantAccess(req.principal, id);
-      next();
-    } catch (err) {
-      next(err);
-    }
-  });
+  r.param('id', tenantIdParam);
 
   r.get('/templates', async (_req, res) => {
     res.json({ templates: [...templates.values()] });

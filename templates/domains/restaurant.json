@@ -20,8 +20,28 @@
   "handoff_triggers": ["allergy question", "large group or event booking", "complaint", "asks for a human"],
   "booking": { "enabled": true, "duration_minutes": 90, "hours": "every day, 12:00 PM to 11:00 PM" },
   "stage_messages": {
-    "booked": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. See you soon!",
-    "won": "Thanks for dining at {{business}}, {{customer_name}}! We'd love your feedback."
+    "booked": {
+      "en": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. See you soon!",
+      "hinglish": "Hi {{customer_name}}, {{business}} mein aapka {{booking}} confirm ho gaya hai. Jaldi milte hain!",
+      "hi": "नमस्ते {{customer_name}}, {{business}} में आपकी टेबल बुकिंग कन्फर्म हो गई है। जल्द मिलते हैं!",
+      "mr": "नमस्कार {{customer_name}}, {{business}} येथे तुमचे टेबल बुकिंग निश्चित झाले आहे. लवकरच भेटूया!",
+      "ta": "வணக்கம் {{customer_name}}, {{business}}-இல் உங்கள் டேபிள் முன்பதிவு உறுதி செய்யப்பட்டது. விரைவில் சந்திப்போம்!",
+      "te": "నమస్తే {{customer_name}}, {{business}}లో మీ టేబుల్ బుకింగ్ ఖరారైంది. త్వరలో కలుద్దాం!",
+      "bn": "নমস্কার {{customer_name}}, {{business}}-এ আপনার টেবিল বুকিং নিশ্চিত হয়েছে। শীঘ্রই দেখা হবে!",
+      "gu": "નમસ્તે {{customer_name}}, {{business}} માં તમારું ટેબલ બુકિંગ કન્ફર્મ થઈ ગયું છે. જલ્દી મળીએ!",
+      "kn": "ನಮಸ್ಕಾರ {{customer_name}}, {{business}} ನಲ್ಲಿ ನಿಮ್ಮ ಟೇಬಲ್ ಬುಕಿಂಗ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ಶೀಘ್ರದಲ್ಲೇ ಭೇಟಿಯಾಗೋಣ!"
+    },
+    "won": {
+      "en": "Thanks for dining at {{business}}, {{customer_name}}! We'd love your feedback.",
+      "hinglish": "{{business}} mein khaana khaane ke liye shukriya, {{customer_name}}! Apna feedback zaroor batayiye.",
+      "hi": "{{business}} में भोजन करने के लिए धन्यवाद, {{customer_name}}! हमें आपकी राय जानकर खुशी होगी।",
+      "mr": "{{business}} मध्ये जेवल्याबद्दल धन्यवाद, {{customer_name}}! तुमचा अभिप्राय कळवा.",
+      "ta": "{{business}}-இல் உணவருந்தியதற்கு நன்றி, {{customer_name}}! உங்கள் கருத்தைத் தெரிவியுங்கள்.",
+      "te": "{{business}}లో భోజనం చేసినందుకు ధన్యవాదాలు, {{customer_name}}! మీ అభిప్రాయం తెలియజేయండి.",
+      "bn": "{{business}}-এ খাওয়ার জন্য ধন্যবাদ, {{customer_name}}! আপনার মতামত জানালে খুশি হব।",
+      "gu": "{{business}} માં જમવા બદલ આભાર, {{customer_name}}! તમારો પ્રતિભાવ જરૂર જણાવજો.",
+      "kn": "{{business}} ನಲ್ಲಿ ಊಟ ಮಾಡಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು, {{customer_name}}! ನಿಮ್ಮ ಅಭಿಪ್ರಾಯ ತಿಳಿಸಿ."
+    }
   },
   "sample_knowledge": {
     "facts": ["Vegetarian and vegan options available"],

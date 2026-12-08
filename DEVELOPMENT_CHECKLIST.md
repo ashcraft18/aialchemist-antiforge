@@ -90,6 +90,8 @@ Last updated: 2026-11-28, branch `feature/scalable-domain-agnostic-crm-chatbot`.
 ## 12. Testing and validation
 - [x] API unit suite: 51 tests green (after removing the 9 Salesforce contract tests)
 - [x] API integration suite: 31 tests green on Postgres 16 and 17 (82 total after the Salesforce removal)
+- [x] Malformed tenant ids answer 404 instead of 500; web visitors' phone numbers shared after the contact exists are saved to the CRM. *Evidence:* 52 unit + 33 integration tests green (85 total) on Postgres 17
+- [x] Multi-language customer messages (en, hi, hinglish, mr, ta, te, bn, gu, kn): language detection and storage, localized opt-out/opt-in/fallback and stage messages, STOP/START in each language. *Evidence:* 62 unit + 38 integration tests green (100 total) on Postgres 17. Translations pending native-speaker review; deployed n8n needs the regenerated workflows re-imported
 - [x] n8n workflow import and execution verified (n8n 2.49.8)
 - [x] Web `next build` and `eslint` green; pages and proxy verified over HTTP
 - [x] Local end-to-end without an LLM: web app → API → n8n → API (fallback path), and live Twenty CRM loop

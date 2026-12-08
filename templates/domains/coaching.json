@@ -22,8 +22,28 @@
   "handoff_triggers": ["fee negotiation", "complaint", "asks for a human"],
   "booking": { "enabled": true, "duration_minutes": 45, "hours": "Mon-Sat, 4:00 PM to 8:00 PM" },
   "stage_messages": {
-    "booked": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. See you there!",
-    "won": "Welcome to {{business}}, {{customer_name}}! Our team will share your batch details shortly."
+    "booked": {
+      "en": "Hi {{customer_name}}, your {{booking}} at {{business}} is confirmed. See you there!",
+      "hinglish": "Hi {{customer_name}}, {{business}} mein aapki {{booking}} confirm ho gayi hai. Milte hain!",
+      "hi": "नमस्ते {{customer_name}}, {{business}} में आपकी डेमो क्लास कन्फर्म हो गई है। वहीं मिलते हैं!",
+      "mr": "नमस्कार {{customer_name}}, {{business}} येथे तुमचा डेमो क्लास निश्चित झाला आहे. तिथे भेटूया!",
+      "ta": "வணக்கம் {{customer_name}}, {{business}}-இல் உங்கள் டெமோ வகுப்பு உறுதி செய்யப்பட்டது. அங்கே சந்திப்போம்!",
+      "te": "నమస్తే {{customer_name}}, {{business}}లో మీ డెమో క్లాస్ ఖరారైంది. అక్కడ కలుద్దాం!",
+      "bn": "নমস্কার {{customer_name}}, {{business}}-এ আপনার ডেমো ক্লাস নিশ্চিত হয়েছে। সেখানে দেখা হবে!",
+      "gu": "નમસ્તે {{customer_name}}, {{business}} માં તમારો ડેમો ક્લાસ કન્ફર્મ થઈ ગયો છે. ત્યાં મળીએ!",
+      "kn": "ನಮಸ್ಕಾರ {{customer_name}}, {{business}} ನಲ್ಲಿ ನಿಮ್ಮ ಡೆಮೊ ಕ್ಲಾಸ್ ದೃಢೀಕರಿಸಲಾಗಿದೆ. ಅಲ್ಲಿ ಭೇಟಿಯಾಗೋಣ!"
+    },
+    "won": {
+      "en": "Welcome to {{business}}, {{customer_name}}! Our team will share your batch details shortly.",
+      "hinglish": "{{business}} mein aapka swagat hai, {{customer_name}}! Hamari team jaldi hi aapke batch ki details share karegi.",
+      "hi": "{{business}} में आपका स्वागत है, {{customer_name}}! हमारी टीम जल्द ही आपके बैच की जानकारी भेजेगी।",
+      "mr": "{{business}} मध्ये तुमचे स्वागत आहे, {{customer_name}}! आमची टीम लवकरच तुमच्या बॅचची माहिती पाठवेल.",
+      "ta": "{{business}}-க்கு வரவேற்கிறோம், {{customer_name}}! உங்கள் பேட்ச் விவரங்களை எங்கள் குழு விரைவில் பகிரும்.",
+      "te": "{{business}}కి స్వాగతం, {{customer_name}}! మీ బ్యాచ్ వివరాలను మా బృందం త్వరలో పంపుతుంది.",
+      "bn": "{{business}}-এ স্বাগতম, {{customer_name}}! আমাদের টিম শীঘ্রই আপনার ব্যাচের বিবরণ পাঠাবে।",
+      "gu": "{{business}} માં તમારું સ્વાગત છે, {{customer_name}}! અમારી ટીમ ટૂંક સમયમાં તમારા બેચની વિગતો મોકલશે.",
+      "kn": "{{business}} ಗೆ ಸ್ವಾಗತ, {{customer_name}}! ನಿಮ್ಮ ಬ್ಯಾಚ್ ವಿವರಗಳನ್ನು ನಮ್ಮ ತಂಡ ಶೀಘ್ರದಲ್ಲೇ ಹಂಚಿಕೊಳ್ಳುತ್ತದೆ."
+    }
   },
   "sample_knowledge": {
     "facts": [],

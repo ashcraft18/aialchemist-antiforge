@@ -225,7 +225,8 @@ const inboundNodes = [
   node('Fallback reply', 'n8n-nodes-base.set', 3.4, [1400, 380], {
     assignments: {
       assignments: [
-        { id: id('fallback'), name: 'output', type: 'string', value: "Sorry, I'm having trouble replying right now. Someone from our team will get back to you shortly." },
+        // The API prepares the fallback in the customer's language; the English text is a last resort.
+        { id: id('fallback'), name: 'output', type: 'string', value: `={{ ${PREP}.fallback_text || "Sorry, I'm having trouble replying right now. Someone from our team will get back to you shortly." }}` },
       ],
     },
     options: {},
@@ -251,6 +252,13 @@ const inboundNodes = [
           { name: 'intent', type: 'string', description: 'One of: inquiry, pricing, booking, reschedule, complaint, other', required: true },
           { name: 'lead_score', type: 'number', description: 'Whole number 0-100: how likely the customer is to buy or book', required: true },
           { name: 'sentiment', type: 'string', description: 'One of: positive, neutral, negative', required: true },
+          {
+            name: 'language',
+            type: 'string',
+            description:
+              "Language of the customer's message. One of: en, hi (Hindi in Devanagari), hinglish (Hindi in English letters), mr, ta, te, bn, gu, kn, other. Use unknown if the message is too short to tell, such as ok, yes, a number or a time.",
+            required: true,
+          },
         ],
       },
       options: {},
@@ -262,7 +270,7 @@ const inboundNodes = [
     'Save insights (API)',
     [1840, 0],
     '/v1/agent/insights',
-    `JSON.stringify({ conversation_id: ${PREP}.conversation_id, intent: String($json.output?.intent ?? '').toLowerCase() || undefined, lead_score: Math.max(0, Math.min(100, Math.round(Number($json.output?.lead_score)))) || undefined, sentiment: ['positive','neutral','negative'].includes(String($json.output?.sentiment).toLowerCase()) ? String($json.output.sentiment).toLowerCase() : undefined })`,
+    `JSON.stringify({ conversation_id: ${PREP}.conversation_id, intent: String($json.output?.intent ?? '').toLowerCase() || undefined, lead_score: Math.max(0, Math.min(100, Math.round(Number($json.output?.lead_score)))) || undefined, sentiment: ['positive','neutral','negative'].includes(String($json.output?.sentiment).toLowerCase()) ? String($json.output.sentiment).toLowerCase() : undefined, language: ['en','hi','hinglish','mr','ta','te','bn','gu','kn'].includes(String($json.output?.language).toLowerCase()) ? String($json.output.language).toLowerCase() : undefined })`,
     { onError: 'continueRegularOutput' },
   ),
 ];

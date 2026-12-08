@@ -47,8 +47,22 @@ export type Conversation = {
   last_intent: string | null;
   lead_score: number | null;
   sentiment: string | null;
+  /** Customer's language code (en, hi, hinglish, mr, ta, te, bn, gu, kn); null until known. */
+  language: string | null;
   last_message_at: string;
   last_message?: string;
+};
+
+export const LANGUAGE_NAMES: Record<string, string> = {
+  en: "English",
+  hi: "Hindi",
+  hinglish: "Hinglish",
+  mr: "Marathi",
+  ta: "Tamil",
+  te: "Telugu",
+  bn: "Bengali",
+  gu: "Gujarati",
+  kn: "Kannada",
 };
 
 export type Message = {
