@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { ErrorNote, Shell } from "@/components/ui";
 import { api, ApiError, useApi } from "@/lib/api";
-import type { Knowledge, Template, Tenant } from "@/lib/types";
+import type { BusinessDraft, Knowledge, Template, Tenant, TenantConfig } from "@/lib/types";
 
 const STEPS = ["Business", "Domain", "Knowledge", "Go live"] as const;
 const lines = (s: string) => s.split("\n").map((l) => l.trim()).filter(Boolean);
@@ -27,15 +27,50 @@ export default function Onboard() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<{ tenant: Tenant; admin_key: string } | null>(null);
+  // AI business setup: the owner describes the business; the draft fills every step and adds template overrides.
+  const [description, setDescription] = useState("");
+  const [drafting, setDrafting] = useState(false);
+  const [draft, setDraft] = useState<BusinessDraft | null>(null);
+
+  function fillKnowledge(k: Knowledge, fallbackHours = "") {
+    setFacts(k.facts.join("\n"));
+    setServices(k.services.map((s) => [s.name, s.price ?? "", s.duration ?? ""].join(" | ")).join("\n"));
+    setHours(k.hours || fallbackHours);
+    setAddress(k.address);
+    setFaqs(k.faqs.map((f) => `${f.q} | ${f.a}`).join("\n"));
+  }
 
   function chooseTemplate(t: Template) {
     setTemplateId(t.id);
-    const k = t.sample_knowledge;
-    setFacts(k.facts.join("\n"));
-    setServices(k.services.map((s) => [s.name, s.price ?? "", s.duration ?? ""].join(" | ")).join("\n"));
-    setHours(k.hours || t.booking.hours);
-    setAddress(k.address);
-    setFaqs(k.faqs.map((f) => `${f.q} | ${f.a}`).join("\n"));
+    // Keep what the AI wrote from the owner's description; otherwise start from the template's sample.
+    if (!draft) fillKnowledge(t.sample_knowledge, t.booking.hours);
+  }
+
+  async function generate() {
+    setDrafting(true);
+    setError(null);
+    try {
+      const { draft: d } = await api<{ draft: BusinessDraft }>("ai/business-draft", { method: "POST", body: { description } });
+      setDraft(d);
+      if (d.business_name && !name.trim()) setName(d.business_name);
+      if (d.config.assistant_name) setAssistantName(d.config.assistant_name);
+      setTemplateId(d.template_id);
+      const tpl = templates.data?.templates.find((t) => t.id === d.template_id);
+      if (d.config.knowledge) fillKnowledge(d.config.knowledge, d.config.booking?.hours ?? tpl?.booking.hours ?? "");
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setDrafting(false);
+    }
+  }
+
+  /** What the AI set up beyond knowledge and the assistant's name, sent as template overrides. */
+  function aiOverrides(): TenantConfig {
+    if (!draft) return {};
+    const rest: TenantConfig = { ...draft.config };
+    delete rest.assistant_name;
+    delete rest.knowledge;
+    return rest;
   }
 
   function knowledge(): Knowledge {
@@ -67,7 +102,7 @@ export default function Onboard() {
           owner_phone: ownerPhone || null,
           wa_phone_number_id: waId || null,
           calendar_id: calendarId || null,
-          config: { ...(assistantName ? { assistant_name: assistantName } : {}), knowledge: knowledge() },
+          config: { ...aiOverrides(), ...(assistantName ? { assistant_name: assistantName } : {}), knowledge: knowledge() },
         },
       });
       setCreated(res);
@@ -116,6 +151,26 @@ export default function Onboard() {
         <section className="card space-y-4 p-5">
           {step === 0 && (
             <>
+              <div className="rounded-lg border border-accent bg-accent-soft p-4">
+                <label htmlFor="describe" className="label">
+                  ✨ Describe your business and let AI set it up
+                </label>
+                <textarea
+                  id="describe"
+                  rows={3}
+                  className="input text-sm"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Smile Dental in Koramangala, Bangalore. Dr Mehta does cleaning for ₹800, fillings and root canals. Open Mon–Sat 10am–7pm. Patients often ask about EMI."
+                />
+                <div className="mt-2 flex flex-wrap items-center gap-3">
+                  <button type="button" className="btn-primary" onClick={generate} disabled={drafting || description.trim().length < 20}>
+                    {drafting ? "Setting up…" : draft ? "Regenerate" : "Set up with AI"}
+                  </button>
+                  <span className="text-xs text-muted">Write in any language. You can review and edit everything in the next steps.</span>
+                </div>
+                {draft && <DraftSummary draft={draft} label={templates.data?.templates.find((t) => t.id === draft.template_id)?.label} />}
+              </div>
               <Field id="name" label="Business name" value={name} onChange={setName} placeholder="Glow Studio Salon" />
               <Field id="assistant" label="Assistant name (optional)" value={assistantName} onChange={setAssistantName} placeholder="Aria" />
               <Field id="owner" label="Owner WhatsApp number (gets handoff alerts)" value={ownerPhone} onChange={setOwnerPhone} placeholder="+919876543210" />
@@ -180,6 +235,35 @@ export default function Onboard() {
         </div>
       </div>
     </Shell>
+  );
+}
+
+function DraftSummary({ draft, label }: { draft: BusinessDraft; label?: string }) {
+  const c = draft.config;
+  const items = [
+    ["Domain", label ?? draft.template_id],
+    ["Assistant", c.assistant_name],
+    ["Persona", c.persona],
+    ["Calls customers", c.terminology?.customer],
+    ["Services", c.knowledge?.services.map((s) => s.name).join(", ")],
+    ["Also asks for", c.extra_lead_fields?.map((f) => f.label).join(", ")],
+    ["Rules", c.extra_guardrails?.join("; ")],
+    ["Hands over when", c.handoff_triggers?.join("; ")],
+    ["Online booking", c.booking?.enabled === undefined ? undefined : c.booking.enabled ? `on, ${c.booking.duration_minutes ?? "default"} min slots` : "off"],
+  ].filter((x): x is [string, string] => Boolean(x[1]));
+  return (
+    <div className="mt-3 space-y-2 text-sm">
+      {draft.summary && <p className="font-medium">{draft.summary}</p>}
+      <dl className="grid gap-x-4 gap-y-1 sm:grid-cols-[10rem_1fr]">
+        {items.map(([dt, dd]) => (
+          <div key={dt} className="contents">
+            <dt className="text-muted">{dt}</dt>
+            <dd>{dd}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-xs text-muted">Check prices and hours before going live: the assistant answers only from these facts.</p>
+    </div>
   );
 }
 

@@ -38,6 +38,16 @@ The AI agent replies in whatever language the customer writes. Around it, AntiFo
 
 Translations live in `apps/api/src/domain/i18n.js` and in each template's `stage_messages` (`{ "en": "...", "hi": "...", ... }`; a plain string still works and means English only). They were written for the MVP: have a native speaker review them before production.
 
+## AI features for the business
+
+Besides the customer-facing agent (in n8n), the API calls Gemini directly for four features. They need `GEMINI_API_KEY` in `infra/.env` (the same key n8n uses is fine). Without it these return 503 and everything else works.
+
+- **AI business setup.** On *Onboard a business*, the owner describes the business in a few sentences, in any language. AI picks the domain template and writes the assistant's name, persona, goals, services, hours, FAQs, extra details to collect, business rules, when to hand over, and booking length. The owner reviews every step before creating the business. A business that fits no template well still gets a tailored assistant (`POST /v1/ai/business-draft`).
+- **Staff co-pilot.** In the inbox, *✨ AI brief* reads the chat and gives a summary, what the customer wants, the details they shared, their mood, a next step, and a suggested reply **in the customer's language**. *Use this reply* puts it in the reply box. Nothing is sent without the staff member (`POST /v1/conversations/:id/assist`).
+- **Write in yours, send in theirs.** When the customer writes in another language, the reply box has a *→ Tamil* (etc.) button: staff type in English or Hindi and send the translation (`POST /v1/conversations/:id/translate`).
+- **Smart alerts** (no extra AI call: they use the insights step). When a lead's score crosses 80, the owner gets a WhatsApp "hot lead" alert once. When a customer is negative two turns in a row, the bot hands the chat to a person, tells the customer in their language, and alerts the owner.
+- **Impact dashboard.** *Insights* opens with what the assistant did: replies by AI, questions answered after hours (20:00–09:00 in the business's time zone), median reply time, staff time saved (2 min per AI reply, shown on screen), estimated value of bookings (bookings × average listed service price) and conversations per language.
+
 ## Repository layout
 
 ```
@@ -84,9 +94,9 @@ Without a Gemini key everything runs, but the agent cannot answer: you will see 
 
 ```bash
 cd apps/api
-npm run test:unit                                   # 62 unit + contract tests, no database needed
+npm run test:unit                                   # 67 unit + contract tests, no database needed
 docker run -d --name af-test-pg -p 5434:5432 -e POSTGRES_USER=antiforge -e POSTGRES_PASSWORD=antiforge -e POSTGRES_DB=antiforge_test postgres:17
-TEST_DATABASE_URL=postgres://antiforge:antiforge@localhost:5434/antiforge_test npm test   # all 100 tests
+TEST_DATABASE_URL=postgres://antiforge:antiforge@localhost:5434/antiforge_test npm test   # all 114 tests
 npm run lint
 
 cd ../web && npm run lint && API_URL=http://localhost:4000 npm run build
@@ -97,17 +107,20 @@ The integration tests reset the `public` schema of the database they are given. 
 
 ## Demo (3 minutes)
 
-1. **Onboard live.** Web app → *Onboard a business* → pick **Salon** → the services are prefilled from the template → *Create business*. Copy the admin key it shows.
+1. **Onboard live, with AI.** Web app → *Onboard a business* → type a few sentences about a business ("Smile Dental in Koramangala, cleaning ₹800, open Mon–Sat 10–7…") → *Set up with AI* → every step is filled in → *Create business*. Copy the admin key it shows.
 2. **Chat.** *Playground* tab (or WhatsApp, if connected): "Hi, how much is a hair spa? I'm Priya." The agent answers from the business's own price list.
 3. **CRM.** *Inbox* → the conversation shows the contact and deal the agent created. On the *CRM* tab switch to Twenty to show the same data landing in a real CRM.
 4. **Same engine, another domain.** Open **Sunrise Family Clinic** → Playground: "my father has chest pain" → emergency guidance + handoff; the Inbox shows *Needs a person*; reply as staff.
 5. **CRM talks back.** In Twenty, move the deal to *Meeting* → the customer gets "your appointment is confirmed" on WhatsApp.
-6. **Insights.** Pipeline, intents and hot leads.
+6. **Co-pilot.** Write to the bot in Tamil or Hindi, then in the *Inbox* click *✨ AI brief*: summary, mood and a reply in the customer's language → *Take over and use this reply*.
+7. **Insights.** "What AntiForge did for you": after-hours answers, reply time, time saved, booking value, languages. Then pipeline, intents and hot leads.
 
 ## Live integrations
 
 ### Gemini
 Pass `GEMINI_API_KEY` to `scripts/n8n-setup.sh` (or edit the "Google Gemini(PaLM) Api account" credential in n8n). Use a key with billing enabled so free-tier rate limits cannot hit during a demo. The model is set in `n8n/build-workflows.mjs`: `models/gemini-3.5-flash-lite`. The original workflow used `gemini-3.6-flash`, which returned 503 "high demand" errors on the free tier; Flash Lite answered in about 3 seconds. Free-tier quota is per Google Cloud project, so use a key from a fresh project (or enable billing) if you hit "requests per day limit exceeded".
+
+The API's own AI features (setup, co-pilot, translation) read `GEMINI_API_KEY` and `GEMINI_MODEL` (default `gemini-3.5-flash-lite`) from `infra/.env`. `GET /health` shows `"ai": "configured"` when the key is set.
 
 ### WhatsApp (Meta Cloud API)
 1. In Meta Business Settings create a **System User** with access to the app and the WhatsApp account and generate a permanent token (the temporary token expires after 24 hours).

@@ -49,6 +49,9 @@ export function cleanReply(text) {
     .slice(0, 4096);
 }
 
+/** Lead score at which the owner gets a "hot lead" WhatsApp alert. */
+export const HOT_LEAD_SCORE = 80;
+
 function safeEqual(a, b) {
   const x = Buffer.from(String(a));
   const y = Buffer.from(String(b));
@@ -109,6 +112,46 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
     if (created) await audit(tenantId, 'agent', 'crm.contact.create', { provider: svc.provider, contactId: contact.id });
     conversation.crm_contact_id = String(contact.id);
     return conversation.crm_contact_id;
+  }
+
+  const customerLabel = (conversation) =>
+    conversation.channel === 'web'
+      ? `${conversation.customer_name ?? 'A website visitor'} (web chat)`
+      : conversation.customer_name
+        ? `${conversation.customer_name} (+${conversation.customer_id})`
+        : `+${conversation.customer_id}`;
+
+  /**
+   * Proactive alerts after each AI turn:
+   * - hot lead: the lead score crosses HOT_LEAD_SCORE, so the owner can call while the customer is keen;
+   * - unhappy customer: two negative turns in a row while the bot is answering, so a person takes over
+   *   before the customer gives up. The customer is told in their language.
+   */
+  async function smartAlerts({ conversation, tenant, intent, leadScore, sentiment }) {
+    const alerts = [];
+    if (leadScore !== undefined && leadScore >= HOT_LEAD_SCORE && (conversation.lead_score ?? 0) < HOT_LEAD_SCORE && conversation.status !== 'opted_out') {
+      const interest = intent?.toLowerCase() ?? conversation.last_intent;
+      const about = interest ? `, interested in ${interest}` : '';
+      const alerted = await messaging.alertOwner(
+        tenant,
+        `AntiForge: hot lead! ${customerLabel(conversation)} scored ${leadScore}/100${about}. Reply soon while they are keen.`,
+      );
+      await audit(tenant.id, 'agent', 'alert.hot_lead', { conversationId: conversation.id, leadScore, ownerAlerted: alerted });
+      alerts.push({ type: 'hot_lead', owner_alerted: alerted });
+    }
+    if (sentiment === 'negative' && conversation.sentiment === 'negative' && conversation.status === 'bot') {
+      await setConversation(conversation.id, { status: 'human' });
+      const lang = conversation.language ?? DEFAULT_LANGUAGE;
+      const text = renderMessage(systemMessage('handoff', lang), { business: tenant.name });
+      const sent = await messaging.sendToCustomer({ conversation, tenant, text, sender: 'system' });
+      const alerted = await messaging.alertOwner(
+        tenant,
+        `AntiForge: ${customerLabel(conversation)} seems unhappy, so the bot handed the chat to your team. Please reply in the inbox.`,
+      );
+      await audit(tenant.id, 'agent', 'conversation.auto_handoff', { reason: 'negative_sentiment', ownerAlerted: alerted });
+      alerts.push({ type: 'auto_handoff', owner_alerted: alerted, customer_notified: sent.delivered });
+    }
+    return alerts;
   }
 
   const tools = {
@@ -248,6 +291,7 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
       }
 
       const calendarConnected = Boolean(tenant.calendar_id);
+      const booking = effectiveTemplate(template, tenant.config).booking;
       return {
         action: 'reply',
         conversation_id: conversation.id,
@@ -268,9 +312,9 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
           calendarConnected,
         }),
         booking: {
-          enabled: template.booking.enabled && calendarConnected,
+          enabled: booking.enabled && calendarConnected,
           calendar_id: tenant.calendar_id,
-          duration_minutes: template.booking.duration_minutes,
+          duration_minutes: booking.duration_minutes,
           timezone: tenant.timezone,
         },
         reply_target: replyTarget(tenant, conversation),
@@ -319,6 +363,8 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
       if (isLanguage(language) && language !== conversation.language) fields.language = language;
       if (Object.keys(fields).length) await setConversation(id, fields);
 
+      const alerts = await smartAlerts({ conversation, tenant, intent, leadScore, sentiment });
+
       // Push to the CRM only for attributes the tenant mapped to CRM fields (no note spam).
       let syncedToCrm = false;
       if (conversation.crm_contact_id) {
@@ -335,7 +381,7 @@ export function createAgentService({ db, tenants, templates, crm, messaging, log
           logger.warn({ err: err.message, tenantId: tenant.id }, 'insight sync to crm failed');
         }
       }
-      return { ok: true, synced_to_crm: syncedToCrm };
+      return { ok: true, synced_to_crm: syncedToCrm, alerts };
     },
 
     /** CRM → customer loop (ARCHITECTURE.md §4.2). */

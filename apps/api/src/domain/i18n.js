@@ -173,6 +173,18 @@ const SYSTEM_MESSAGES = {
     gu: 'માફ કરશો, હમણાં જવાબ આપવામાં મુશ્કેલી આવી રહી છે. અમારી ટીમમાંથી કોઈ જલ્દી તમારો સંપર્ક કરશે.',
     kn: 'ಕ್ಷಮಿಸಿ, ಈಗ ಉತ್ತರಿಸಲು ತೊಂದರೆಯಾಗುತ್ತಿದೆ. ನಮ್ಮ ತಂಡದ ಯಾರಾದರೂ ಶೀಘ್ರದಲ್ಲೇ ನಿಮ್ಮನ್ನು ಸಂಪರ್ಕಿಸುತ್ತಾರೆ.',
   },
+  // Sent when the customer seems unhappy and the conversation is moved to a person automatically.
+  handoff: {
+    en: "I'm sorry this hasn't been easy. I've asked someone from the {{business}} team to take over, and they will reply here shortly.",
+    hinglish: 'Sorry, aapko pareshani hui. Maine {{business}} team ke kisi member ko bola hai, woh jaldi yahin reply karenge.',
+    hi: 'हमें खेद है कि आपको परेशानी हुई। मैंने {{business}} टीम के किसी सदस्य से बात करने को कहा है, वे जल्द ही यहीं जवाब देंगे।',
+    mr: 'तुम्हाला त्रास झाला याबद्दल क्षमस्व. मी {{business}} टीममधील कोणालातरी सांगितले आहे, ते लवकरच इथेच उत्तर देतील.',
+    ta: 'உங்களுக்கு சிரமம் ஏற்பட்டதற்கு வருந்துகிறோம். {{business}} குழுவில் ஒருவரிடம் தெரிவித்துள்ளேன், அவர் விரைவில் இங்கே பதில் அளிப்பார்.',
+    te: 'మీకు ఇబ్బంది కలిగినందుకు క్షమించండి. {{business}} బృందంలో ఒకరికి తెలియజేశాను, వారు త్వరలో ఇక్కడే సమాధానం ఇస్తారు.',
+    bn: 'আপনার অসুবিধার জন্য আমরা দুঃখিত। আমি {{business}} টিমের একজনকে জানিয়েছি, তিনি শীঘ্রই এখানেই উত্তর দেবেন।',
+    gu: 'તમને તકલીફ પડી તે બદલ માફ કરશો. મેં {{business}} ટીમમાંથી કોઈને જણાવ્યું છે, તેઓ જલ્દી અહીં જ જવાબ આપશે.',
+    kn: 'ನಿಮಗೆ ತೊಂದರೆಯಾಗಿದ್ದಕ್ಕೆ ಕ್ಷಮಿಸಿ. {{business}} ತಂಡದ ಒಬ್ಬರಿಗೆ ತಿಳಿಸಿದ್ದೇನೆ, ಅವರು ಶೀಘ್ರದಲ್ಲೇ ಇಲ್ಲಿಯೇ ಉತ್ತರಿಸುತ್ತಾರೆ.',
+  },
 };
 
 export const SYSTEM_MESSAGE_KEYS = Object.freeze(Object.keys(SYSTEM_MESSAGES));
