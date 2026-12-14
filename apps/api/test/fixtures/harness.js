@@ -12,6 +12,8 @@ const root = (p) => fileURLToPath(new URL(`../../../../${p}`, import.meta.url));
 /**
  * Boots the real app against a real, freshly reset Postgres.
  * `fetch` is shared by CRM adapters and the n8n client; n8n calls are recorded in `n8nCalls`.
+ * Gemini calls are recorded in `aiCalls` and answered from `aiReplies` (push an object to be returned as the
+ * model's JSON, or { status, error } for a provider error). An empty queue fails the request loudly.
  */
 export async function startHarness({ crmFetch } = {}) {
   const db = createPool(TEST_DATABASE_URL);
@@ -21,7 +23,17 @@ export async function startHarness({ crmFetch } = {}) {
   await syncTemplates(db, templates);
 
   const n8nCalls = [];
+  const aiCalls = [];
+  const aiReplies = [];
   const fetch = async (url, init) => {
+    if (String(url).startsWith('http://gemini.test/')) {
+      aiCalls.push({ url: String(url), headers: init.headers, body: JSON.parse(init.body) });
+      const next = aiReplies.shift();
+      if (!next) throw new Error('Unexpected Gemini call in test (aiReplies is empty)');
+      if (next.status) return new Response(JSON.stringify({ error: { message: next.error ?? 'boom' } }), { status: next.status });
+      const text = typeof next === 'string' ? next : JSON.stringify(next);
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }), { status: 200 });
+    }
     if (String(url).startsWith('http://n8n.test/')) {
       n8nCalls.push({ path: new URL(url).pathname, headers: init.headers, body: JSON.parse(init.body) });
       return new Response('{}', { status: 200 });
@@ -37,6 +49,9 @@ export async function startHarness({ crmFetch } = {}) {
     N8N_HOOK_SECRET: 'hook-secret-0123456789',
     PUBLIC_API_URL: 'https://api.example.com',
     DEFAULT_CALLING_CODE: '91',
+    GEMINI_API_KEY: 'test-gemini-key',
+    GEMINI_MODEL: 'models/gemini-test',
+    GEMINI_BASE_URL: 'http://gemini.test',
   };
   const logger = createLogger({ level: 'silent' });
   const app = createApp({ db, templates, config, logger, fetch, now: () => new Date('2026-11-28T09:30:00Z') });
@@ -58,6 +73,8 @@ export async function startHarness({ crmFetch } = {}) {
   return {
     db,
     n8nCalls,
+    aiCalls,
+    aiReplies,
     call,
     async stop() {
       await new Promise((r) => server.close(r));

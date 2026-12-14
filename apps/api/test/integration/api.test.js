@@ -40,7 +40,7 @@ describe('AntiForge API (integration, real Postgres)', { skip }, () => {
   describe('health, auth and validation', () => {
     it('reports health without a key', async () => {
       const r = await h.call('GET', '/health');
-      assert.deepEqual(r.body, { status: 'ok', db: 'ok', n8n: 'configured' });
+      assert.deepEqual(r.body, { status: 'ok', db: 'ok', n8n: 'configured', ai: 'configured' });
     });
 
     it('rejects missing and unknown keys', async () => {
@@ -425,6 +425,223 @@ describe('AntiForge API (integration, real Postgres)', { skip }, () => {
       assert.equal(phoned.body.created, false);
       const { rows } = await h.db.query('SELECT name, phone FROM crm_native_contacts WHERE id = $1', [named.body.contact_id]);
       assert.deepEqual(rows[0], { name: 'Ravi', phone: '919876511111' });
+    });
+  });
+
+  describe('AI business setup', () => {
+    const description =
+      'Smile Dental in Koramangala, Bangalore. Dr Mehta does cleaning for 800 rupees and root canals. Open Mon-Sat 10am to 7pm. We speak Kannada too.';
+
+    it('turns a description into a template choice and a valid setup', async () => {
+      h.aiCalls.length = 0;
+      h.aiReplies.push({
+        template_id: 'Clinic',
+        business_name: 'Smile Dental',
+        assistant_name: 'Maya',
+        summary: 'A dental front desk that books check-ups.',
+        persona: 'a warm front-desk assistant for a dental clinic',
+        goals: ['Answer questions about treatments', 'Book check-ups'],
+        terminology: { customer: 'patient', booking: 'appointment', deal: null },
+        knowledge: {
+          facts: ['Dr Mehta is the dentist'],
+          services: [{ name: 'Cleaning', price: '800', duration: null }, { name: 'Root canal', price: null }, { name: '' }],
+          hours: 'Mon-Sat 10:00-19:00',
+          address: 'Koramangala, Bangalore',
+          faqs: [{ q: 'Do you speak Kannada?', a: 'Yes.' }, { q: 'Half', a: null }],
+        },
+        extra_lead_fields: [
+          { key: 'Tooth Problem', label: 'Tooth problem', description: 'What hurts' },
+          { key: 'visit_reason', label: 'Duplicate of a clinic field' },
+        ],
+        extra_guardrails: ['Never diagnose'],
+        handoff_triggers: ['severe pain or swelling'],
+        booking: { enabled: true, duration_minutes: 45 },
+      });
+      const r = await h.call('POST', '/v1/ai/business-draft', { key: BOOTSTRAP, body: { description } });
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      const { draft } = r.body;
+      assert.equal(draft.template_id, 'clinic');
+      assert.equal(draft.business_name, 'Smile Dental');
+      assert.deepEqual(draft.config.knowledge.services, [{ name: 'Cleaning', price: 800 }, { name: 'Root canal' }]);
+      assert.deepEqual(draft.config.knowledge.faqs, [{ q: 'Do you speak Kannada?', a: 'Yes.' }]);
+      assert.deepEqual(draft.config.terminology, { customer: 'patient', booking: 'appointment' });
+      assert.deepEqual(draft.config.extra_lead_fields.map((x) => x.key), ['tooth_problem']);
+      assert.deepEqual(draft.config.booking, { enabled: true, duration_minutes: 45 });
+
+      // The request went to Gemini with the key in a header and asked for JSON.
+      assert.equal(h.aiCalls[0].url, 'http://gemini.test/v1beta/models/gemini-test:generateContent');
+      assert.equal(h.aiCalls[0].headers['x-goog-api-key'], 'test-gemini-key');
+      assert.equal(h.aiCalls[0].body.generationConfig.responseMimeType, 'application/json');
+      assert.match(h.aiCalls[0].body.systemInstruction.parts[0].text, /- clinic: /);
+      assert.equal(h.aiCalls[0].body.contents[0].parts[0].text, description);
+
+      // The draft is accepted as-is at onboarding, and the overrides reach the agent.
+      const created = await h.call('POST', '/v1/tenants', {
+        key: BOOTSTRAP,
+        body: { name: 'Smile Dental', template_id: draft.template_id, wa_phone_number_id: '777777', calendar_id: 'cal-smile', config: draft.config },
+      });
+      assert.equal(created.status, 201, JSON.stringify(created.body));
+      const turn = await inbound(created.body.tenant, 'Hi, is cleaning available Saturday?');
+      assert.match(turn.body.system_prompt, /You are "Maya", a warm front-desk assistant for a dental clinic for Smile Dental/);
+      assert.match(turn.body.system_prompt, /- Book check-ups/);
+      assert.match(turn.body.system_prompt, /tooth_problem: Tooth problem/);
+      assert.match(turn.body.system_prompt, /severe pain or swelling/);
+      assert.match(turn.body.system_prompt, /for 45 minutes/);
+      assert.equal(turn.body.booking.duration_minutes, 45);
+    });
+
+    it('falls back to the custom template for unknown ids', async () => {
+      h.aiReplies.push({ template_id: 'bakery', summary: 'A cake shop.', knowledge: { facts: ['Eggless cakes'] } });
+      const r = await h.call('POST', '/v1/ai/business-draft', { key: BOOTSTRAP, body: { description: 'Home bakery making eggless cakes to order in Pune.' } });
+      assert.equal(r.body.draft.template_id, 'custom');
+      assert.deepEqual(r.body.draft.config.knowledge.facts, ['Eggless cakes']);
+    });
+
+    it('validates input, permission and model failures', async () => {
+      assert.equal((await h.call('POST', '/v1/ai/business-draft', { key: BOOTSTRAP, body: { description: 'short' } })).status, 400);
+      assert.equal((await h.call('POST', '/v1/ai/business-draft', { key: salon.admin_key, body: { description } })).status, 403);
+      h.aiReplies.push({ status: 500, error: 'internal' });
+      const failed = await h.call('POST', '/v1/ai/business-draft', { key: BOOTSTRAP, body: { description } });
+      assert.equal(failed.status, 502);
+      assert.equal(failed.body.error.code, 'ai_error');
+      h.aiReplies.push({ status: 429, error: 'quota' });
+      assert.equal((await h.call('POST', '/v1/ai/business-draft', { key: BOOTSTRAP, body: { description } })).body.error.code, 'ai_rate_limited');
+      h.aiReplies.push('not json at all');
+      assert.equal((await h.call('POST', '/v1/ai/business-draft', { key: BOOTSTRAP, body: { description } })).body.error.code, 'ai_bad_answer');
+    });
+  });
+
+  describe('staff co-pilot', () => {
+    let cid;
+    before(async () => {
+      cid = (await inbound(salon.tenant, 'நாளை மாலை 5 மணிக்கு ஹேர்கட் கிடைக்குமா?', { from: '919700000001', name: 'Priya' })).body.conversation_id;
+      await h.call('POST', '/v1/agent/outbound', { key: service, body: { conversation_id: cid, text: 'ஆம், நாளை 5 மணிக்கு இடம் உள்ளது.' } });
+    });
+
+    it('briefs staff on the chat and suggests a reply in the customer’s language', async () => {
+      h.aiCalls.length = 0;
+      h.aiReplies.push({
+        summary: 'Priya wants a haircut tomorrow at 5 pm. The bot said a slot is free.',
+        customer_wants: 'Haircut tomorrow 5 pm',
+        details: [{ label: 'Preferred time', value: 'Tomorrow 5 pm' }],
+        mood: 'Happy',
+        suggested_reply: 'வணக்கம் பிரியா, நாளை மாலை 5 மணிக்கு உங்கள் முன்பதிவை உறுதி செய்கிறோம்.',
+        next_step: 'Confirm the 5 pm slot',
+      });
+      const r = await h.call('POST', `/v1/conversations/${cid}/assist`, { key: salon.admin_key });
+      assert.equal(r.status, 200, JSON.stringify(r.body));
+      assert.equal(r.body.brief.mood, 'happy');
+      assert.equal(r.body.brief.language, 'ta');
+      assert.equal(r.body.brief.language_name, 'Tamil');
+      const prompt = h.aiCalls[0].body.systemInstruction.parts[0].text;
+      assert.match(prompt, /written in Tamil/);
+      assert.match(prompt, /Glow Studio/);
+      const chat = h.aiCalls[0].body.contents[0].parts[0].text;
+      assert.match(chat, /client: நாளை மாலை/);
+      assert.match(chat, /assistant: ஆம்/);
+      // Read-only: nothing was sent to the customer.
+      const { rows } = await h.db.query('SELECT count(*)::int AS n FROM messages WHERE conversation_id = $1', [cid]);
+      assert.equal(rows[0].n, 2);
+    });
+
+    it('translates a staff message into the customer’s language', async () => {
+      h.aiCalls.length = 0;
+      h.aiReplies.push({ text: 'உங்கள் முன்பதிவு உறுதி.' });
+      const r = await h.call('POST', `/v1/conversations/${cid}/translate`, { key: salon.admin_key, body: { text: 'Your booking is confirmed.' } });
+      assert.deepEqual(r.body, { text: 'உங்கள் முன்பதிவு உறுதி.', language: 'ta', language_name: 'Tamil' });
+      assert.match(h.aiCalls[0].body.systemInstruction.parts[0].text, /into Tamil/);
+      const bad = await h.call('POST', `/v1/conversations/${cid}/translate`, { key: salon.admin_key, body: { text: 'Hi', to: 'fr' } });
+      assert.equal(bad.status, 400);
+    });
+
+    it('keeps other tenants out', async () => {
+      assert.equal((await h.call('POST', `/v1/conversations/${cid}/assist`, { key: clinic.admin_key })).status, 404);
+      assert.equal((await h.call('POST', `/v1/conversations/${cid}/translate`, { key: clinic.admin_key, body: { text: 'x' } })).status, 404);
+    });
+  });
+
+  describe('smart alerts', () => {
+    const insights = (cid, body) => h.call('POST', '/v1/agent/insights', { key: service, body: { conversation_id: cid, ...body } });
+
+    it('alerts the owner once when a lead turns hot', async () => {
+      const cid = (await inbound(salon.tenant, 'I want bridal makeup for 12 people next month', { from: '919700000002', name: 'Neha' })).body.conversation_id;
+      h.n8nCalls.length = 0;
+      const warm = await insights(cid, { lead_score: 60 });
+      assert.deepEqual(warm.body.alerts, []);
+      const hot = await insights(cid, { intent: 'Bridal', lead_score: 90 });
+      assert.deepEqual(hot.body.alerts, [{ type: 'hot_lead', owner_alerted: true }]);
+      assert.equal(h.n8nCalls.length, 1);
+      assert.equal(h.n8nCalls[0].body.to, '919000000001');
+      assert.match(h.n8nCalls[0].body.text, /hot lead! Neha \(\+919700000002\) scored 90\/100, interested in bridal/);
+      const again = await insights(cid, { lead_score: 95 });
+      assert.deepEqual(again.body.alerts, []);
+    });
+
+    it('hands an unhappy customer to a person, telling them in their language', async () => {
+      const cid = (await inbound(salon.tenant, 'मेरा अपॉइंटमेंट क्यों कैंसल हुआ?', { from: '919700000003', name: 'Amit' })).body.conversation_id;
+      const first = await insights(cid, { sentiment: 'negative' });
+      assert.deepEqual(first.body.alerts, []);
+      h.n8nCalls.length = 0;
+      const second = await insights(cid, { sentiment: 'negative' });
+      assert.deepEqual(second.body.alerts, [{ type: 'auto_handoff', owner_alerted: true, customer_notified: true }]);
+      const [toCustomer, toOwner] = h.n8nCalls.map((c) => c.body);
+      assert.equal(toCustomer.to, '919700000003');
+      assert.match(toCustomer.text, /Glow Studio टीम/);
+      assert.equal(toOwner.to, '919000000001');
+      assert.match(toOwner.text, /Amit \(\+919700000003\) seems unhappy/);
+      const next = await inbound(salon.tenant, 'hello??', { from: '919700000003' });
+      assert.equal(next.body.reason, 'human_mode');
+      // Already with a person: no second handoff.
+      const third = await insights(cid, { sentiment: 'negative' });
+      assert.deepEqual(third.body.alerts, []);
+    });
+  });
+
+  describe('impact dashboard', () => {
+    it('reports what the assistant did, with labelled assumptions', async () => {
+      const shop = (
+        await h.call('POST', '/v1/tenants', {
+          key: BOOTSTRAP,
+          body: {
+            name: 'Impact Salon',
+            template_id: 'salon',
+            wa_phone_number_id: '888888',
+            config: { knowledge: { services: [{ name: 'Cut', price: 400 }, { name: 'Colour', price: 1600 }, { name: 'Free consult', price: 0 }] } },
+          },
+        })
+      ).body;
+      const a = (await inbound(shop.tenant, 'Hi', { from: '919855555555' })).body.conversation_id;
+      await h.call('POST', '/v1/agent/outbound', { key: service, body: { conversation_id: a, text: 'Hello!' } });
+      const b = (await inbound(shop.tenant, 'வணக்கம்', { from: '919866666666' })).body.conversation_id;
+      await h.call('POST', '/v1/agent/outbound', { key: service, body: { conversation_id: b, text: 'வணக்கம்!' } });
+      await inbound(shop.tenant, 'still there?', { from: '919855555555' }); // not answered yet
+      await tool('crm_update_stage', b, { stage: 'booked' });
+      // a was answered after hours (22:30 IST), b in the day (11:00 IST), 30 s and 90 s after the question.
+      await h.db.query(
+        `UPDATE messages SET created_at = CASE
+           WHEN direction = 'in' AND conversation_id = $1 AND body = 'Hi' THEN '2026-11-27T17:00:00Z'::timestamptz
+           WHEN direction = 'out' AND conversation_id = $1 THEN '2026-11-27T17:00:30Z'::timestamptz
+           WHEN direction = 'in' AND conversation_id = $2 THEN '2026-11-28T05:30:00Z'::timestamptz
+           WHEN direction = 'out' AND conversation_id = $2 THEN '2026-11-28T05:31:30Z'::timestamptz
+           ELSE created_at END
+         WHERE conversation_id IN ($1, $2)`,
+        [a, b],
+      );
+      const s = await h.call('GET', `/v1/tenants/${shop.tenant.id}/stats`, { key: shop.admin_key });
+      assert.equal(s.status, 200);
+      const { impact } = s.body;
+      assert.equal(impact.customer_messages, 3);
+      assert.equal(impact.ai_replies, 2);
+      assert.equal(impact.after_hours_answered, 1);
+      assert.equal(impact.median_reply_seconds, 60);
+      assert.equal(impact.staff_minutes_saved, 4);
+      assert.equal(impact.bookings, 1);
+      assert.equal(impact.avg_service_price, 1000);
+      assert.equal(impact.estimated_revenue, 1000);
+      assert.deepEqual(impact.languages.sort((x, y) => x.language.localeCompare(y.language)), [
+        { language: 'en', n: 1 },
+        { language: 'ta', n: 1 },
+      ]);
     });
   });
 

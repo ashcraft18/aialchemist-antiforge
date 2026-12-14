@@ -72,6 +72,18 @@ export const tenantConfigSchema = z
     extra_lead_fields: z.array(leadFieldSchema).optional(),
     extra_guardrails: z.array(z.string().min(1)).optional(),
     language_note: z.string().max(200).optional(),
+    // Set by AI business setup (or by hand) to fit a business the template only roughly matches.
+    persona: z.string().min(1).max(300).optional(),
+    goals: z.array(z.string().min(1).max(300)).min(1).max(10).optional(),
+    handoff_triggers: z.array(z.string().min(1).max(200)).max(10).optional(),
+    booking: z
+      .object({
+        enabled: z.boolean().optional(),
+        duration_minutes: z.number().int().positive().max(1440).optional(),
+        hours: z.string().max(200).optional(),
+      })
+      .strict()
+      .optional(),
   })
   .strict();
 
@@ -108,10 +120,15 @@ export async function syncTemplates(db, templates) {
   }
 }
 
-/** The template with tenant overrides applied. */
-export function effectiveTemplate(template, config = {}) {
+/** The template with tenant overrides applied. Apply it once: lead fields and guardrails are appended. */
+export function effectiveTemplate(template, config) {
+  config ??= {};
   return {
     ...template,
+    persona: config.persona ?? template.persona,
+    goals: config.goals ?? template.goals,
+    handoff_triggers: config.handoff_triggers ?? template.handoff_triggers,
+    booking: { ...template.booking, ...(config.booking ?? {}) },
     terminology: { ...template.terminology, ...(config.terminology ?? {}) },
     lead_fields: [...template.lead_fields, ...(config.extra_lead_fields ?? [])],
     guardrails: [...template.guardrails, ...(config.extra_guardrails ?? [])],

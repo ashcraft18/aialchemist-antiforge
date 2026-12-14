@@ -9,6 +9,9 @@ import { createAgentService } from './services/agent.js';
 import { tenantRoutes } from './routes/tenants.js';
 import { conversationRoutes } from './routes/conversations.js';
 import { agentRoutes, webhookRoutes } from './routes/agent.js';
+import { aiRoutes } from './routes/ai.js';
+import { createAi } from './ai/gemini.js';
+import { createCopilot } from './services/copilot.js';
 
 /**
  * Builds the Express app. Everything external is injected so tests can replace it:
@@ -31,6 +34,9 @@ export function createApp({ db, templates, config, logger, fetch = globalThis.fe
     now,
   });
 
+  const ai = createAi({ apiKey: config.GEMINI_API_KEY, model: config.GEMINI_MODEL, baseUrl: config.GEMINI_BASE_URL, fetch, logger });
+  const copilot = createCopilot({ db, ai, templates });
+
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1); // behind Caddy
@@ -52,7 +58,7 @@ export function createApp({ db, templates, config, logger, fetch = globalThis.fe
   app.get('/health', async (_req, res) => {
     try {
       await db.query('SELECT 1');
-      res.json({ status: 'ok', db: 'ok', n8n: n8n.configured ? 'configured' : 'not_configured' });
+      res.json({ status: 'ok', db: 'ok', n8n: n8n.configured ? 'configured' : 'not_configured', ai: ai.configured ? 'configured' : 'not_configured' });
     } catch {
       res.status(503).json({ status: 'degraded', db: 'unreachable' });
     }
@@ -65,7 +71,8 @@ export function createApp({ db, templates, config, logger, fetch = globalThis.fe
   v1.get('/me', (req, res) => res.json({ principal: req.principal }));
   v1.use('/agent', agentRoutes({ agent }));
   v1.use(tenantRoutes({ db, tenantService, crmConnections, templates, config }));
-  v1.use(conversationRoutes({ db, tenantService, messaging, n8n }));
+  v1.use(aiRoutes({ ai, copilot }));
+  v1.use(conversationRoutes({ db, tenantService, messaging, n8n, copilot }));
   app.use('/v1', v1);
 
   app.use((_req, _res, next) => next(notFound('Route')));

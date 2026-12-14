@@ -36,6 +36,8 @@ services:
       N8N_URL: http://n8n:5678
       N8N_HOOK_SECRET: ${N8N_HOOK_SECRET}
       PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:4000}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       - "127.0.0.1:4000:4000"

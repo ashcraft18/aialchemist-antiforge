@@ -4,7 +4,9 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Empty, ErrorNote, StagePill, StatusPill, timeAgo } from "@/components/ui";
 import { api, useApi } from "@/lib/api";
-import { LANGUAGE_NAMES, type Conversation, type Message } from "@/lib/types";
+import { LANGUAGE_NAMES, type Brief, type Conversation, type Message } from "@/lib/types";
+
+const MOOD: Record<Brief["mood"], string> = { happy: "🙂 Happy", neutral: "😐 Neutral", confused: "🤔 Confused", unhappy: "😟 Unhappy" };
 
 type Ctx = { contact: { name: string | null; email: string | null; attributes: Record<string, unknown> } | null; deals: { id: string; title: string; stage: string | null; providerStage: string }[] };
 
@@ -75,6 +77,9 @@ function Thread({ tenantId, conversation, onChange }: { tenantId: string; conver
   const crm = useApi<Ctx>(lookup);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [brief, setBrief] = useState<Brief | null>(null);
+  const [aiBusy, setAiBusy] = useState<"brief" | "translate" | null>(null);
+  const lang = conversation.language ?? "en";
   const bottom = useRef<HTMLDivElement>(null);
   const count = msgs.data?.messages.length ?? 0;
   // Braces matter: Chrome now returns a Promise from scrollIntoView, and React would call it as a cleanup.
@@ -89,6 +94,36 @@ function Thread({ tenantId, conversation, onChange }: { tenantId: string; conver
       onChange();
     } catch (e) {
       setError((e as Error).message);
+    }
+  }
+
+  async function getBrief() {
+    setAiBusy("brief");
+    setError(null);
+    try {
+      setBrief((await api<{ brief: Brief }>(`conversations/${conversation.id}/assist`, { method: "POST" })).brief);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setAiBusy(null);
+    }
+  }
+
+  async function applySuggestion(reply: string) {
+    if (conversation.status === "bot") await setStatus("human");
+    setText(reply);
+  }
+
+  // Staff type in their own language; the customer gets it in theirs. The staff member reviews it before sending.
+  async function translate() {
+    setAiBusy("translate");
+    setError(null);
+    try {
+      setText((await api<{ text: string }>(`conversations/${conversation.id}/translate`, { method: "POST", body: { text } })).text);
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setAiBusy(null);
     }
   }
 
@@ -113,6 +148,9 @@ function Thread({ tenantId, conversation, onChange }: { tenantId: string; conver
           <span className="font-medium">{conversation.customer_name || conversation.customer_id}</span>
           <StatusPill status={conversation.status} />
           <span className="ml-auto" />
+          <button className="btn-ghost" onClick={getBrief} disabled={aiBusy === "brief"}>
+            {aiBusy === "brief" ? "Reading the chat…" : "✨ AI brief"}
+          </button>
           {conversation.status === "bot" && (
             <button className="btn-ghost" onClick={() => setStatus("human")}>
               Take over
@@ -147,6 +185,17 @@ function Thread({ tenantId, conversation, onChange }: { tenantId: string; conver
             disabled={conversation.status !== "human"}
             placeholder={conversation.status === "human" ? "Reply as staff…" : "Take over to reply"}
           />
+          {lang !== "en" && (
+            <button
+              type="button"
+              className="btn-ghost shrink-0"
+              onClick={translate}
+              disabled={conversation.status !== "human" || !text.trim() || aiBusy === "translate"}
+              title="Write in your language, send in theirs"
+            >
+              {aiBusy === "translate" ? "Translating…" : `→ ${LANGUAGE_NAMES[lang] ?? lang}`}
+            </button>
+          )}
           <button className="btn-primary" disabled={conversation.status !== "human" || !text.trim()}>
             Send
           </button>
@@ -155,7 +204,46 @@ function Thread({ tenantId, conversation, onChange }: { tenantId: string; conver
           <ErrorNote message={error} />
         </div>
       </section>
-      <aside className="card h-fit space-y-2 p-4 text-sm">
+      <aside className="flex h-fit flex-col gap-4">
+      {brief && (
+        <section className="card space-y-2 border-accent p-4 text-sm" aria-label="AI brief">
+          <div className="flex items-center justify-between">
+            <h2 className="label">✨ AI brief</h2>
+            <span className="text-xs">{MOOD[brief.mood]}</span>
+          </div>
+          <p>{brief.summary}</p>
+          {brief.customer_wants && (
+            <p>
+              <span className="text-muted">Wants: </span>
+              {brief.customer_wants}
+            </p>
+          )}
+          {brief.details.length > 0 && (
+            <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1 text-xs">
+              {brief.details.map((d) => (
+                <div key={d.label} className="contents">
+                  <dt className="text-muted">{d.label}</dt>
+                  <dd className="break-words">{d.value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          {brief.next_step && (
+            <p className="text-xs">
+              <span className="text-muted">Next step: </span>
+              {brief.next_step}
+            </p>
+          )}
+          <div className="rounded-md bg-bg p-2">
+            <p className="text-[10px] uppercase tracking-wide text-muted">Suggested reply · {brief.language_name}</p>
+            <p className="mt-1 whitespace-pre-wrap">{brief.suggested_reply}</p>
+          </div>
+          <button className="btn-primary w-full" onClick={() => applySuggestion(brief.suggested_reply)} disabled={conversation.status === "opted_out"}>
+            {conversation.status === "bot" ? "Take over and use this reply" : "Use this reply"}
+          </button>
+        </section>
+      )}
+      <section className="card space-y-2 p-4 text-sm">
         <h2 className="label">In the CRM</h2>
         {!lookup && <p className="text-muted">No CRM record yet.</p>}
         <ErrorNote message={crm.error} />
@@ -180,6 +268,7 @@ function Thread({ tenantId, conversation, onChange }: { tenantId: string; conver
             ))}
           </>
         )}
+      </section>
       </aside>
     </div>
   );

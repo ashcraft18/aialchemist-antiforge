@@ -8,6 +8,13 @@ const listQuery = z.object({
   status: z.enum(['bot', 'human', 'opted_out']).optional(),
   limit: z.coerce.number().int().min(1).max(200).default(50),
 });
+const translateInput = z.object({ text: z.string().trim().min(1).max(4096), to: z.string().optional() });
+
+/** Minutes of staff time one AI reply is assumed to save (reading, typing, looking up an answer). */
+export const MINUTES_SAVED_PER_REPLY = 2;
+/** Outside 09:00 to 20:00 in the tenant's time zone counts as after hours. */
+const AFTER_HOURS = { start: 20, end: 9 };
+
 const messagesQuery = z.object({ after: z.coerce.number().int().min(0).default(0) });
 const chatInput = z.object({
   session_id: z.string().regex(/^[A-Za-z0-9_-]{8,64}$/, 'must be 8-64 letters, digits, - or _'),
@@ -15,7 +22,7 @@ const chatInput = z.object({
   text: z.string().trim().min(1).max(2000),
 });
 
-export function conversationRoutes({ db, tenantService, messaging, n8n }) {
+export function conversationRoutes({ db, tenantService, messaging, n8n, copilot }) {
   const r = Router();
   r.param('id', tenantIdParam);
 
@@ -87,6 +94,19 @@ export function conversationRoutes({ db, tenantService, messaging, n8n }) {
     res.status(201).json(result);
   });
 
+  // ---- AI co-pilot for staff ----
+  // A brief of the chat plus a suggested reply in the customer's language. Read-only: nothing is sent.
+  r.post('/conversations/:cid/assist', requirePermission('conversation:read'), async (req, res) => {
+    const conversation = await loadConversation(req);
+    res.json({ brief: await copilot.brief(conversation) });
+  });
+
+  // Staff write in their own language; this returns the text in the customer's language for them to review and send.
+  r.post('/conversations/:cid/translate', requirePermission('conversation:read'), async (req, res) => {
+    const conversation = await loadConversation(req);
+    res.json(await copilot.translate(conversation, validate(translateInput, req.body)));
+  });
+
   // ---- Web chat (playground / website widget) ----
   r.post('/tenants/:id/chat', requirePermission('chat:send'), async (req, res) => {
     assertTenantAccess(req.principal, req.params.id);
@@ -116,7 +136,8 @@ export function conversationRoutes({ db, tenantService, messaging, n8n }) {
   r.get('/tenants/:id/stats', requirePermission('stats:read'), async (req, res) => {
     assertTenantAccess(req.principal, req.params.id);
     const id = req.params.id;
-    const [kpi, funnel, intents, hot] = await Promise.all([
+    const tenant = await tenantService.get(id);
+    const [kpi, funnel, intents, hot, replies, languages] = await Promise.all([
       db.query(
         `SELECT count(*)::int AS conversations,
                 count(*) FILTER (WHERE crm_contact_id IS NOT NULL)::int AS leads_in_crm,
@@ -138,8 +159,50 @@ export function conversationRoutes({ db, tenantService, messaging, n8n }) {
          WHERE tenant_id = $1 AND lead_score >= 70 ORDER BY lead_score DESC, last_message_at DESC LIMIT 10`,
         [id],
       ),
+      // Each customer message paired with the first message sent after it (who answered, and how fast).
+      db.query(
+        `SELECT count(*)::int AS customer_messages,
+                count(*) FILTER (WHERE r.sender = 'bot')::int AS ai_replies,
+                count(*) FILTER (WHERE r.sender = 'bot' AND (
+                  extract(hour FROM i.created_at AT TIME ZONE $2) >= $3 OR extract(hour FROM i.created_at AT TIME ZONE $2) < $4
+                ))::int AS after_hours_answered,
+                percentile_cont(0.5) WITHIN GROUP (ORDER BY extract(epoch FROM r.created_at - i.created_at))
+                  FILTER (WHERE r.sender = 'bot') AS median_reply_seconds
+         FROM messages i
+         JOIN conversations c ON c.id = i.conversation_id
+         LEFT JOIN LATERAL (
+           SELECT o.sender, o.created_at FROM messages o
+           WHERE o.conversation_id = i.conversation_id AND o.id > i.id AND o.direction = 'out'
+           ORDER BY o.id LIMIT 1
+         ) r ON true
+         WHERE c.tenant_id = $1 AND i.direction = 'in'`,
+        [id, tenant.timezone, AFTER_HOURS.start, AFTER_HOURS.end],
+      ),
+      db.query(
+        `SELECT COALESCE(language, 'en') AS language, count(*)::int AS n FROM conversations
+         WHERE tenant_id = $1 GROUP BY 1 ORDER BY 2 DESC`,
+        [id],
+      ),
     ]);
-    res.json({ kpi: kpi.rows[0], funnel: funnel.rows, intents: intents.rows, hot_leads: hot.rows });
+
+    const k = kpi.rows[0];
+    const rep = replies.rows[0];
+    const prices = (tenant.config?.knowledge?.services ?? []).map((s) => s.price).filter((p) => typeof p === 'number' && p > 0);
+    const avgPrice = prices.length ? prices.reduce((a, b) => a + b, 0) / prices.length : null;
+    const impact = {
+      customer_messages: rep.customer_messages,
+      ai_replies: rep.ai_replies,
+      after_hours_answered: rep.after_hours_answered,
+      median_reply_seconds: rep.median_reply_seconds === null ? null : Math.round(Number(rep.median_reply_seconds)),
+      staff_minutes_saved: rep.ai_replies * MINUTES_SAVED_PER_REPLY,
+      bookings: k.booked,
+      // Bookings × the average listed service price: a rough, clearly labelled estimate.
+      estimated_revenue: avgPrice === null ? null : Math.round(avgPrice * k.booked),
+      avg_service_price: avgPrice === null ? null : Math.round(avgPrice),
+      languages: languages.rows,
+      assumptions: { minutes_saved_per_reply: MINUTES_SAVED_PER_REPLY, after_hours: `${AFTER_HOURS.start}:00-0${AFTER_HOURS.end}:00 ${tenant.timezone}` },
+    };
+    res.json({ kpi: k, funnel: funnel.rows, intents: intents.rows, hot_leads: hot.rows, impact });
   });
 
   return r;

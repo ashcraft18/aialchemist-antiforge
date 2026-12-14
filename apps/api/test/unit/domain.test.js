@@ -36,6 +36,25 @@ describe('domain templates', () => {
     assert.ok(eff.lead_fields.some((f) => f.key === 'stylist'));
   });
 
+  it('lets a tenant override persona, goals, handoff triggers and booking', () => {
+    const base = templates.get('custom');
+    const config = {
+      persona: 'a friendly order assistant for a home bakery',
+      goals: ['Take cake orders'],
+      handoff_triggers: ['custom wedding cakes'],
+      booking: { enabled: true, duration_minutes: 15 },
+    };
+    assert.equal(tenantConfigSchema.safeParse(config).success, true);
+    const eff = effectiveTemplate(base, config);
+    assert.equal(eff.persona, config.persona);
+    assert.deepEqual(eff.goals, ['Take cake orders']);
+    assert.deepEqual(eff.handoff_triggers, ['custom wedding cakes']);
+    assert.deepEqual(eff.booking, { enabled: true, duration_minutes: 15, hours: base.booking.hours });
+    assert.equal(effectiveTemplate(base, null).persona, base.persona);
+    assert.equal(tenantConfigSchema.safeParse({ booking: { enabled: true, slots: 3 } }).success, false);
+    assert.equal(tenantConfigSchema.safeParse({ goals: [] }).success, false);
+  });
+
   it('rejects unknown tenant config keys', () => {
     assert.equal(tenantConfigSchema.safeParse({ unknown: 1 }).success, false);
   });

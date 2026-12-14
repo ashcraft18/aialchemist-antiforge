@@ -19,6 +19,10 @@ const schema = z.object({
   // Public base URL of this API, used to show CRM webhook URLs to tenants.
   PUBLIC_API_URL: z.string().url().optional(),
   DEFAULT_CALLING_CODE: z.string().regex(/^\d{1,3}$/).default('91'),
+  // Optional: enables the API's own AI features (AI business setup, staff co-pilot). Empty = off.
+  GEMINI_API_KEY: z.preprocess((v) => (v === '' ? undefined : v), z.string().min(10).optional()),
+  GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
+  GEMINI_BASE_URL: z.string().url().default('https://generativelanguage.googleapis.com'),
   TEMPLATES_DIR: z.string().default(defaultTemplatesDir),
   MIGRATIONS_DIR: z.string().default(defaultMigrationsDir),
 });
